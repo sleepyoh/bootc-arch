@@ -30,9 +30,14 @@ Still experimental.
    console font and timezone. The Justfile and the build scripts both read it.
 2. **Packages**: `base/03cli.sh` for every flavor, `flavors/<name>/01desktop.sh` for the desktop,
    `flavors/<name>/02apps.sh` for graphical apps and which scripts from `apps/` to run.
-3. **A new flavor**: copy `flavors/template/` to `flavors/<name>/` and fill it in.
-4. **Config files**: `system_files/` mirrors the filesystem root and is copied into the image.
-5. **My own apps** in `apps/` (Stresser, blacksail, Cryo Shade, drydock) are built from their
+3. **Flatpak groups**: add a `<group>.txt` file to `flatpak_groups/`, with one Flathub application
+   ID per line. Blank lines and lines beginning with `#` are ignored. On an installed system,
+   run `lyd install group <group>` to install that list for your user. For example,
+   `lyd install group development`. New `.txt` files are picked up automatically on the next
+   image build; no changes to the `lyd` command are needed.
+4. **A new flavor**: copy `flavors/template/` to `flavors/<name>/` and fill it in.
+5. **Config files**: `system_files/` mirrors the filesystem root and is copied into the image.
+6. **My own apps** in `apps/` (Stresser, blacksail, Cryo Shade, drydock) are built from their
    GitHub repos. Keep or drop them in your flavor's `02apps.sh`. drydock, the update app, only
    works with the upstream author's registry and build server, so it's left out.
 
@@ -43,6 +48,7 @@ Still experimental.
 | `base/` | Every flavor: pacman setup, kernel and firmware, audio, network, AMD and Intel graphics, CLI tools, then the language, keyboard, console font, timezone and registry from `settings.env` |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos: upstream releases (PCSX2, Mindustry), my own apps built from their git repos, and one AUR package (obs-vkcapture). Only run if a flavor's `02apps.sh` lists them |
+| `flatpak_groups/` | User-installable Flatpak lists, available through `lyd install group` |
 | `finish/` | Always last: services, initramfs, cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are |
 
@@ -55,6 +61,8 @@ Every image has `lyd`, for custom tools (`system_files/usr/bin/lyd`). Run `lyd` 
 
 - `lyd setup server`: keeps your containers and services running after you log out
   (`loginctl enable-linger`)
+- `lyd install group <name>`: installs the Flathub app IDs in `flatpak_groups/<name>.txt`
+  into your user's Flatpak installation. Run `lyd install group` to list available groups.
 
 ## Build and test in a VM
 
