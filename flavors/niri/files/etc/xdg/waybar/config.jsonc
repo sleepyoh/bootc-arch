@@ -21,6 +21,7 @@
     "cpu",
     "memory",
     "power-profiles-daemon",
+    "custom/turbo",
     "battery",
     "custom/notification",
     "custom/power"
@@ -93,6 +94,13 @@
       "balanced": "󰗑",
       "power-saver": "󰌪"
     }
+  },
+  "custom/turbo": {
+    "exec": "niri-turbo",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 8,
+    "on-click": "niri-turbo toggle"
   },
   "battery": {
     "states": {

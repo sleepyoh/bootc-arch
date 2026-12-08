@@ -12,8 +12,10 @@ set -ouex pipefail
 #   /etc/dconf/                      dark GTK theme, icons and fonts for GTK apps
 #   /usr/bin/niri-power-menu         lock, log out, suspend, reboot, power off
 #   /usr/bin/niri-grid               quarter tiling (Mod+G)
+#   /usr/bin/niri-turbo              the bar's turbo button
+#   /usr/lib/tmpfiles.d/niri-turbo.conf  CPU turbo off at boot, wheel may turn it on
 cp -avf /ctx/flavor/files/. /
-chmod 755 /usr/bin/niri-power-menu /usr/bin/niri-grid
+chmod 755 /usr/bin/niri-power-menu /usr/bin/niri-grid /usr/bin/niri-turbo
 
 # Stop on a mistake in niri's config, instead of finding out at the first login
 niri validate --config /etc/niri/config.kdl

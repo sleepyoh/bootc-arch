@@ -66,6 +66,7 @@ window#waybar {
 #cpu,
 #memory,
 #power-profiles-daemon,
+#custom-turbo,
 #battery,
 #custom-notification,
 #custom-power {
@@ -81,6 +82,8 @@ window#waybar {
 #power-profiles-daemon { color: #7aa2f7; }
 #power-profiles-daemon.performance { color: #f7768e; }
 #power-profiles-daemon.power-saver { color: #9ece6a; }
+#custom-turbo.off { color: #9ece6a; }
+#custom-turbo.on { color: #f7768e; }
 #battery { color: #9ece6a; }
 #battery.charging { color: #7dcfff; }
 #battery.warning:not(.charging) { color: #e0af68; }

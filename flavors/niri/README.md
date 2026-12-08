@@ -12,12 +12,13 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | Piece | What |
 |---|---|
 | Login | greetd + tuigreet on tty1 |
-| Bar | waybar: workspaces, window title, clock, tray, volume, network, CPU, memory, power profile, battery, notifications, power |
+| Bar | waybar: workspaces, window title, clock, tray, volume, network, CPU, memory, power profile, turbo, battery, notifications, power |
 | Launcher, menus | fuzzel |
 | Notifications | swaync (Mod+N opens its panel) |
 | Volume/brightness pop-ups | swayosd |
 | Lock, idle | swaylock, swayidle (lock after 10 min, screens off after 15) |
 | Wallpaper | swaybg, Arch's `archwave.png`, also behind the overview |
+| CPU turbo | Off at every boot (cooler and quieter, enough for browsing); the bar's button turns it on until the next boot |
 | Terminal | alacritty |
 | Apps | Firefox, Nautilus, File Roller, Loupe, Papers, Text Editor, Calculator, Mission Center, pavucontrol |
 
