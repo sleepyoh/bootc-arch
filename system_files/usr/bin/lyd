@@ -1,19 +1,21 @@
 #!/bin/bash
-# lyd: custom tools for this image. To add a command, write a function for it, then list it in
-# usage() and in the case at the bottom.
+# lyd: custom tools for this image. Add commands here and document them in usage().
 set -euo pipefail
+
+groups_dir=/usr/share/lyd/flatpak-groups
 
 usage() {
     cat <<'USAGE'
 Usage: lyd <command>
 
 Commands:
-  setup server    Keep your containers and services running after you log out
+  setup server          Keep your containers and services running after you log out
+  install group <name>  Install the Flatpaks listed in a group
+  install group         List available Flatpak groups
 USAGE
 }
 
 setup_server() {
-    # The person running this, also when run with sudo
     local user=${SUDO_USER:-$(id -un)}
     if [[ "$user" == root ]]; then
         echo "lyd: run this from your own user, not root" >&2
@@ -23,9 +25,76 @@ setup_server() {
     echo "Lingering is on for $user."
 }
 
-case "$*" in
-    "setup server") setup_server ;;
-    "" | help | -h | --help) usage ;;
+list_flatpak_groups() {
+    local file found=0
+    shopt -s nullglob
+    for file in "$groups_dir"/*.txt; do
+        printf '%s\n' "${file##*/}" | sed 's/\.txt$//'
+        found=1
+    done
+    if (( ! found )); then
+        echo "No Flatpak groups are available."
+    fi
+}
+
+install_flatpak_group() {
+    local group=${1:-} file app count=0
+    if [[ -z "$group" ]]; then
+        list_flatpak_groups
+        return
+    fi
+    if [[ ! "$group" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+        echo "lyd: invalid group name: $group" >&2
+        exit 2
+    fi
+    file="$groups_dir/$group.txt"
+    if [[ ! -f "$file" ]]; then
+        echo "lyd: unknown Flatpak group: $group" >&2
+        echo "Available groups:" >&2
+        list_flatpak_groups >&2
+        exit 1
+    fi
+    if ! command -v flatpak >/dev/null 2>&1; then
+        echo "lyd: Flatpak is not installed" >&2
+        exit 1
+    fi
+
+    flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+    while IFS= read -r app || [[ -n "$app" ]]; do
+        # Trim whitespace and ignore blank lines and comments.
+        app="${app#" ${app%%[![:space:]]*}"}"
+        app="${app%" ${app##*[![:space:]]}"}"
+        [[ -z "$app" || "$app" == \#* ]] && continue
+        if [[ ! "$app" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "lyd: invalid Flatpak application ID in $file: $app" >&2
+            exit 1
+        fi
+        echo "Installing $app..."
+        flatpak --user install --noninteractive --assumeyes flathub "$app"
+        ((count += 1))
+    done < "$file"
+
+    if (( count == 0 )); then
+        echo "lyd: group '$group' contains no Flatpak application IDs" >&2
+        exit 1
+    fi
+    echo "Installed $count Flatpak(s) from group '$group'."
+}
+
+case "${1:-}" in
+    setup)
+        [[ $# -eq 2 && "$2" == server ]] || { usage >&2; exit 2; }
+        setup_server
+        ;;
+    install)
+        [[ $# -ge 2 && "$2" == group && $# -le 3 ]] || { usage >&2; exit 2; }
+        install_flatpak_group "${3:-}"
+        ;;
+    "" | help | -h | --help)
+        [[ $# -le 1 ]] || { usage >&2; exit 2; }
+        usage
+        ;;
     *)
         echo "lyd: unknown command: $*" >&2
         usage >&2
