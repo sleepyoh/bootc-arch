@@ -63,8 +63,8 @@ install_flatpak_group() {
 
     while IFS= read -r app || [[ -n "$app" ]]; do
         # Trim whitespace and ignore blank lines and comments.
-        app="${app#" ${app%%[![:space:]]*}"}"
-        app="${app%" ${app##*[![:space:]]}"}"
+        app="${app#"${app%%[![:space:]]*}"}"
+        app="${app%"${app##*[![:space:]]}"}"
         [[ -z "$app" || "$app" == \#* ]] && continue
         if [[ ! "$app" =~ ^[A-Za-z0-9._-]+$ ]]; then
             echo "lyd: invalid Flatpak application ID in $file: $app" >&2
