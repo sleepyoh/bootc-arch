@@ -1,0 +1,3 @@
+# GTK settings for every user: the system defaults below, then the user's own changes
+user-db:user
+system-db:local

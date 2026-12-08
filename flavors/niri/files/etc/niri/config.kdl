@@ -1,0 +1,312 @@
+// niri for bootc-arch. System-wide: niri reads this when there's no ~/.config/niri/config.kdl.
+// To change it for yourself: cp /etc/niri/config.kdl ~/.config/niri/ and edit that copy
+// (niri reloads it as soon as it's saved).
+// Full reference: https://niri-wm.github.io/niri/Configuration:-Introduction
+//
+// Colors: background #0f1117, text #e6e9ef, Arch blue #1793d1, violet #bb9af7
+
+input {
+    keyboard {
+        // Empty: the layout comes from the system (localectl, set from settings.env)
+        xkb {
+        }
+        numlock
+    }
+
+    touchpad {
+        tap
+        dwt
+        natural-scroll
+    }
+
+    // Focus follows the mouse, but only onto windows that are already fully on screen
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+layout {
+    gaps 12
+    // Columns stay snapped to the screen edges, so two half-width windows sit side by side.
+    // Not "on-overflow": at fractional scales (1.25, for example) two halves overflow by less than
+    // a pixel, and niri then centered every window, so only one showed at a time.
+    center-focused-column "never"
+    // Transparent, so the wallpaper also shows behind the workspaces in the overview (Mod+O)
+    background-color "transparent"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        width 3
+        active-gradient from="#1793d1" to="#bb9af7" angle=45
+        inactive-color "#2a2e3d"
+    }
+
+    border {
+        off
+    }
+
+    shadow {
+        on
+        softness 30
+        spread 4
+        offset x=0 y=6
+        color "#00000070"
+    }
+
+    tab-indicator {
+        width 4
+        gap 6
+        active-gradient from="#1793d1" to="#bb9af7" angle=180
+        inactive-color "#2a2e3d"
+    }
+
+    insert-hint {
+        color "#1793d180"
+    }
+}
+
+overview {
+    zoom 0.45
+}
+
+// Ask apps to leave out their own title bars: niri draws the rounded corners and the ring
+prefer-no-csd
+
+cursor {
+    xcursor-theme "Adwaita"
+    xcursor-size 24
+    hide-when-typing
+}
+
+// What starts with niri
+spawn-at-startup "waybar"
+spawn-at-startup "swaybg" "--mode" "fill" "--image" "/usr/share/backgrounds/archlinux/archwave.png"
+// swaync through its systemd unit: D-Bus starts that same unit, so there is only ever one
+spawn-at-startup "systemctl" "--user" "start" "swaync.service"
+spawn-at-startup "swayosd-server"
+spawn-at-startup "nm-applet" "--indicator"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-sh-at-startup "wl-paste --watch cliphist store"
+// Lock after 10 minutes, screens off after 15, and lock before the machine sleeps
+spawn-sh-at-startup "swayidle -w timeout 600 'swaylock -f' timeout 900 'niri msg action power-off-monitors' before-sleep 'swaylock -f'"
+
+// The list of important keys pops up at the first login; Mod+F1 shows it again
+hotkey-overlay {
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+animations {
+    workspace-switch {
+        spring damping-ratio=0.9 stiffness=900 epsilon=0.0001
+    }
+    window-open {
+        duration-ms 200
+        curve "ease-out-expo"
+    }
+}
+
+// Rounded corners on every window
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+// Windows that aren't focused fade back a little
+window-rule {
+    match is-active=false
+    opacity 0.94
+}
+
+// Small tool windows float instead of taking a column
+window-rule {
+    match app-id=r#"^org\.pulseaudio\.pavucontrol$"#
+    match app-id=r#"^nm-connection-editor$"#
+    match app-id=r#"^org\.gnome\.Calculator$"#
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+// The wallpaper also fills the overview's background
+layer-rule {
+    match namespace="^wallpaper$"
+    place-within-backdrop true
+}
+
+// The launcher gets niri's shadow and rounded corners
+layer-rule {
+    match namespace="^launcher$"
+    shadow {
+        on
+    }
+    geometry-corner-radius 12
+}
+
+binds {
+    // Mod is Super (the Windows key).
+    // niri matches the key itself, not what Shift makes of it: on a Swedish keyboard there
+    // is no key for / = [ ], so the binds below that use them also have a Swedish twin.
+    Mod+F1 { show-hotkey-overlay; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // Programs
+    Mod+Return hotkey-overlay-title="Terminal: alacritty" { spawn "alacritty"; }
+    Mod+T hotkey-overlay-title=null { spawn "alacritty"; }
+    Mod+Space hotkey-overlay-title="Run an app: fuzzel" { spawn "fuzzel"; }
+    Mod+D hotkey-overlay-title=null { spawn "fuzzel"; }
+    Mod+E hotkey-overlay-title="Files: Nautilus" { spawn "nautilus" "--new-window"; }
+    Mod+B hotkey-overlay-title="Browser: Firefox" { spawn "firefox"; }
+    Mod+Alt+V hotkey-overlay-title="Clipboard history" { spawn-sh "cliphist list | fuzzel --dmenu --prompt 'clipboard ❯ ' | cliphist decode | wl-copy"; }
+    Mod+N hotkey-overlay-title="Notifications" { spawn "swaync-client" "--toggle-panel" "--skip-wait"; }
+    Super+Alt+L hotkey-overlay-title="Lock the screen" { spawn "swaylock" "-f"; }
+    Mod+Shift+E hotkey-overlay-title="Power menu" { spawn "niri-power-menu"; }
+    Ctrl+Alt+Delete { quit; }
+
+    // Volume, brightness and media keys, with an on-screen pop-up (swayosd)
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "swayosd-client" "--output-volume" "raise"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "swayosd-client" "--output-volume" "lower"; }
+    XF86AudioMute        allow-when-locked=true { spawn "swayosd-client" "--output-volume" "mute-toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn "swayosd-client" "--input-volume" "mute-toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "swayosd-client" "--brightness" "raise"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "swayosd-client" "--brightness" "lower"; }
+    XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioStop allow-when-locked=true { spawn "playerctl" "stop"; }
+    XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
+    XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
+
+    // The overview: every workspace and window zoomed out (or push the mouse into the
+    // top-left corner)
+    Mod+O repeat=false { toggle-overview; }
+    Mod+Tab repeat=false { toggle-overview; }
+
+    Mod+Q repeat=false { close-window; }
+
+    // Move focus: arrows or h j k l
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-or-workspace-down; }
+    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+Right { focus-column-right; }
+    Mod+H     { focus-column-left; }
+    Mod+J     { focus-window-or-workspace-down; }
+    Mod+K     { focus-window-or-workspace-up; }
+    Mod+L     { focus-column-right; }
+
+    // Move windows: the same with Ctrl
+    Mod+Ctrl+Left  hotkey-overlay-title="Move the window left" { move-column-left; }
+    Mod+Ctrl+Down  hotkey-overlay-title="Move the window down (to the next workspace at the bottom)" { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+Up    hotkey-overlay-title="Move the window up (to the previous workspace at the top)" { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+Right hotkey-overlay-title="Move the window right" { move-column-right; }
+    Mod+Ctrl+H     { move-column-left; }
+    Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+L     { move-column-right; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+    Mod+Ctrl+Home { move-column-to-first; }
+    Mod+Ctrl+End  { move-column-to-last; }
+
+    // Monitors
+    Mod+Shift+Left  { focus-monitor-left; }
+    Mod+Shift+Down  { focus-monitor-down; }
+    Mod+Shift+Up    { focus-monitor-up; }
+    Mod+Shift+Right { focus-monitor-right; }
+    Mod+Shift+Ctrl+Left  { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Down  { move-column-to-monitor-down; }
+    Mod+Shift+Ctrl+Up    { move-column-to-monitor-up; }
+    Mod+Shift+Ctrl+Right { move-column-to-monitor-right; }
+
+    // Workspaces: they're stacked vertically, and there's always an empty one at the bottom
+    Mod+Page_Down      { focus-workspace-down; }
+    Mod+Page_Up        { focus-workspace-up; }
+    Mod+U              { focus-workspace-down; }
+    Mod+I              { focus-workspace-up; }
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+    Mod+Ctrl+U         { move-column-to-workspace-down; }
+    Mod+Ctrl+I         { move-column-to-workspace-up; }
+    Mod+Shift+Page_Down { move-workspace-down; }
+    Mod+Shift+Page_Up   { move-workspace-up; }
+    Mod+Shift+U         { move-workspace-down; }
+    Mod+Shift+I         { move-workspace-up; }
+    Mod+Escape { focus-workspace-previous; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    // The mouse wheel with Mod scrolls through workspaces, with Shift through columns
+    Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
+    Mod+Shift+WheelScrollDown { focus-column-right; }
+    Mod+Shift+WheelScrollUp   { focus-column-left; }
+    Mod+WheelScrollRight      { focus-column-right; }
+    Mod+WheelScrollLeft       { focus-column-left; }
+
+    // Windows in columns: pull a window into the column beside it, or push it out again
+    // The Swedish keys first: the key list (Mod+F1) shows the first key of each action
+    Mod+Aring          hotkey-overlay-title="Stack into the column on the left (again: take back out)" { consume-or-expel-window-left; }
+    Mod+Dead_Diaeresis hotkey-overlay-title="Stack into the column on the right (again: take back out)" { consume-or-expel-window-right; }
+    Mod+BracketLeft    { consume-or-expel-window-left; }
+    Mod+BracketRight   { consume-or-expel-window-right; }
+    Mod+Comma  hotkey-overlay-title="Pull the window on the right in under this one" { consume-window-into-column; }
+    Mod+Period hotkey-overlay-title="Take this window out of its stack" { expel-window-from-column; }
+    // A column's windows as tabs
+    Mod+W { toggle-column-tabbed-display; }
+    // Quarter tiling: two windows per half-width column (/usr/bin/niri-grid)
+    Mod+G hotkey-overlay-title="Quarter tiling" { spawn "niri-grid"; }
+
+    // Sizes
+    Mod+R { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-column-width-back; }
+    Mod+Ctrl+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+R { reset-window-height; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+M { maximize-window-to-edges; }
+    Mod+Ctrl+F { expand-column-to-available-width; }
+    Mod+C { center-column; }
+    Mod+Ctrl+C { center-visible-columns; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Plus  { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+    Mod+Shift+Plus  { set-window-height "+10%"; }
+
+    // Floating windows
+    Mod+V       hotkey-overlay-title="Float the window on top, or put it back in the strip" { toggle-window-floating; }
+    Mod+Shift+V hotkey-overlay-title="Jump between floating and strip windows" { switch-focus-between-floating-and-tiling; }
+
+    // Screenshots: Print opens niri's own picker; they're saved and copied to the clipboard
+    Print { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print { screenshot-window; }
+    Mod+Shift+S { screenshot; }
+
+    // Apps like remote desktops can grab all keys; this always gives them back
+    Mod+Shift+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+
+    Mod+Shift+P { power-off-monitors; }
+}

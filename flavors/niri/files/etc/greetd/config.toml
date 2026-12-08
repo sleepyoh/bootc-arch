@@ -1,0 +1,7 @@
+# greetd, the login screen: tuigreet on tty1, which starts niri as a systemd session
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --asterisks --greeting 'bootc-arch · niri' --theme 'border=blue;title=blue;greet=magenta;prompt=blue;time=cyan;action=blue;button=magenta;input=white' --cmd niri-session"
+user = "greeter"

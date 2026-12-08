@@ -1,0 +1,12 @@
+# Defaults for GTK apps under niri (compiled by "dconf update" in 03config.sh).
+# Users can still change them (gsettings, or the apps themselves).
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+gtk-theme='adw-gtk3-dark'
+icon-theme='Papirus-Dark'
+cursor-theme='Adwaita'
+cursor-size=24
+monospace-font-name='JetBrainsMono Nerd Font 11'
+
+[org/gnome/desktop/wm/preferences]
+button-layout=':'

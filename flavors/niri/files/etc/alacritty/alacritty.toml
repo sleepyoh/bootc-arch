@@ -1,0 +1,45 @@
+# Alacritty, the terminal (Mod+Return). System-wide; ~/.config/alacritty/alacritty.toml wins.
+
+[window]
+padding = { x = 14, y = 12 }
+opacity = 0.92
+dynamic_title = true
+
+[font]
+normal = { family = "JetBrainsMono Nerd Font", style = "Regular" }
+size = 11.5
+
+[cursor]
+style = { shape = "Beam", blinking = "On" }
+
+[colors.primary]
+background = "#0f1117"
+foreground = "#e6e9ef"
+
+[colors.cursor]
+text = "#0f1117"
+cursor = "#1793d1"
+
+[colors.selection]
+text = "CellForeground"
+background = "#283457"
+
+[colors.normal]
+black = "#1a1d27"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#1793d1"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+white = "#c0caf5"
+
+[colors.bright]
+black = "#4b5067"
+red = "#ff8ea3"
+green = "#b4e88a"
+yellow = "#f0c483"
+blue = "#5fb8e8"
+magenta = "#cdb2fa"
+cyan = "#a4dcff"
+white = "#e6e9ef"

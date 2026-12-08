@@ -1,0 +1,33 @@
+# swaylock, the lock screen (Super+Alt+L, the power menu, and after 10 minutes idle)
+image=/usr/share/backgrounds/archlinux/archwave.png
+scaling=fill
+color=0f1117
+font=JetBrainsMono Nerd Font
+font-size=22
+indicator-radius=110
+indicator-thickness=9
+# Show the ring all the time, not only while typing: without it the lock screen is just the
+# wallpaper, and it looks frozen. Type the password and press Enter.
+indicator-idle-visible
+show-failed-attempts
+ignore-empty-password
+
+inside-color=0f1117cc
+inside-clear-color=0f1117cc
+inside-ver-color=0f1117cc
+inside-wrong-color=0f1117cc
+ring-color=1793d1
+ring-clear-color=7dcfff
+ring-ver-color=bb9af7
+ring-wrong-color=f7768e
+key-hl-color=bb9af7
+bs-hl-color=f7768e
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+separator-color=00000000
+text-color=e6e9ef
+text-clear-color=e6e9ef
+text-ver-color=e6e9ef
+text-wrong-color=f7768e

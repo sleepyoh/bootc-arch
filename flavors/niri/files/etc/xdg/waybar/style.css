@@ -1,0 +1,102 @@
+/* waybar for niri: three floating pills over the wallpaper.
+   Colors: background #0f1117, text #e6e9ef, Arch blue #1793d1, violet #bb9af7 */
+
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar {
+    background: transparent;
+    color: #e6e9ef;
+}
+
+.modules-left,
+.modules-center,
+.modules-right {
+    background: rgba(15, 17, 23, 0.86);
+    border: 1px solid rgba(23, 147, 209, 0.35);
+    border-radius: 14px;
+    padding: 0 6px;
+}
+
+#custom-arch {
+    color: #1793d1;
+    font-size: 18px;
+    padding: 0 12px 0 8px;
+}
+
+#workspaces button {
+    color: #6c7086;
+    padding: 0 9px;
+    margin: 4px 2px;
+    border-radius: 10px;
+    background: transparent;
+    transition: all 0.2s ease;
+}
+
+#workspaces button.active {
+    color: #0f1117;
+    background-image: linear-gradient(90deg, #1793d1, #bb9af7);
+    padding: 0 16px;
+}
+
+#workspaces button:hover {
+    color: #e6e9ef;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+#window {
+    color: #a6adc8;
+    padding: 0 10px;
+}
+
+#clock {
+    font-weight: bold;
+    padding: 0 14px;
+}
+
+#tray,
+#pulseaudio,
+#network,
+#cpu,
+#memory,
+#power-profiles-daemon,
+#battery,
+#custom-notification,
+#custom-power {
+    padding: 0 9px;
+}
+
+#pulseaudio { color: #bb9af7; }
+#pulseaudio.muted { color: #6c7086; }
+#network { color: #7dcfff; }
+#network.disconnected { color: #f7768e; }
+#cpu { color: #9ece6a; }
+#memory { color: #e0af68; }
+#power-profiles-daemon { color: #7aa2f7; }
+#power-profiles-daemon.performance { color: #f7768e; }
+#power-profiles-daemon.power-saver { color: #9ece6a; }
+#battery { color: #9ece6a; }
+#battery.charging { color: #7dcfff; }
+#battery.warning:not(.charging) { color: #e0af68; }
+#battery.critical:not(.charging) { color: #f7768e; }
+#custom-notification { color: #e6e9ef; }
+#custom-power {
+    color: #f7768e;
+    padding-right: 12px;
+}
+
+tooltip {
+    background: #0f1117;
+    border: 1px solid #1793d1;
+    border-radius: 10px;
+}
+
+tooltip label {
+    color: #e6e9ef;
+}

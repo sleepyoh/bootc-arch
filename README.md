@@ -9,6 +9,7 @@ One base, several flavors. Each flavor adds its own desktop and apps:
 
 - `kde`: minimal, hand-picked Plasma with Plasma Login Manager
 - `gnome`: minimal, hand-picked GNOME with GDM, plus Dash to Dock and Blur My Shell
+- `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty (Arch repo packages only)
 
 It's my personal image, so the package lists are what I use. It's built to be easy to change.
 Still experimental.

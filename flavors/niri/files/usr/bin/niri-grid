@@ -1,0 +1,57 @@
+#!/bin/sh
+# Quarter tiling for niri (Mod+G), in strip order (left to right, also the windows scrolled off
+# screen). Floating windows are left alone. Every column becomes half the screen wide:
+#   2 windows: side by side
+#   3 windows: the first one is the left half, the other two are quarters on the right
+#   4 windows: quarters, 1 top left, 2 bottom left, 3 top right, 4 bottom right
+#   5 and up:  like 3, with more columns of quarters to the right
+set -eu
+
+ws=$(niri msg -j workspaces | jq '.[] | select(.is_focused) | .id')
+focused=$(niri msg -j focused-window | jq '.id // empty')
+
+# The tiled windows on this workspace, in layout order: "id column row"
+windows() {
+    niri msg -j windows | jq -r --argjson ws "$ws" '
+        [.[] | select(.workspace_id == $ws and (.is_floating | not))]
+        | sort_by(.layout.pos_in_scrolling_layout) | .[]
+        | "\(.id) \(.layout.pos_in_scrolling_layout[0]) \(.layout.pos_in_scrolling_layout[1])"'
+}
+
+# 1. Every window in a column of its own. Bottom ones first, so the rows still to do stay put.
+windows | sort -k2,2n -k3,3nr | while read -r id col row; do
+    if [ "$row" -gt 1 ]; then
+        niri msg action focus-window --id "$id"
+        niri msg action expel-window-from-column
+    fi
+done
+
+# 2. From the left, make every column half wide; stack pairs into quarters when there are 3 or more
+n=$(windows | wc -l)
+[ "$n" -gt 0 ] || exit 0
+niri msg action focus-column-first
+half() {
+    niri msg action set-column-width 50%
+    niri msg action focus-column-right
+}
+if [ "$n" -le 2 ]; then
+    half
+    [ "$n" -eq 1 ] || half
+else
+    left=$n
+    # An odd number: the first window keeps a column of its own, the left half
+    if [ $((n % 2)) -eq 1 ]; then
+        half
+        left=$((n - 1))
+    fi
+    while [ "$left" -gt 0 ]; do
+        niri msg action consume-window-into-column
+        half
+        left=$((left - 2))
+    done
+fi
+
+# Back to the window that had focus
+if [ -n "$focused" ]; then
+    niri msg action focus-window --id "$focused"
+fi
