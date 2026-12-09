@@ -57,6 +57,12 @@ until nm-online -q -t 30; do
     read -rp "Press Enter to open nmtui (Ctrl+C stops the installer) " _
     nmtui
 done
+# HTTPS (ghcr.io) needs the right time: give timesyncd a moment to set the clock, in case the
+# computer's clock is off (a flat CMOS battery). Without it the install still tries.
+for _ in {1..15}; do
+    [[ "$(timedatectl show -p NTPSynchronized --value)" == yes ]] && break
+    sleep 1
+done
 
 # --- Questions ---
 names=()
@@ -162,7 +168,9 @@ kargs=()
 if [[ -n "$pass" ]]; then
     # The passphrase goes on stdin, never on a command line
     printf '%s' "$pass" | cryptsetup luksFormat --batch-mode --type luks2 --key-file=- "$root_part"
-    printf '%s' "$pass" | cryptsetup open --key-file=- "$root_part" root
+    # --allow-discards --persistent: saved in the LUKS2 header, so every unlock (the initramfs's
+    # too) passes TRIM through, and the installed system's weekly fstrim.timer works
+    printf '%s' "$pass" | cryptsetup open --allow-discards --persistent --key-file=- "$root_part" root
     luks_uuid=$(cryptsetup luksUUID "$root_part")
     root_dev=/dev/mapper/root
     # The initramfs unlocks it as /dev/mapper/root
@@ -223,8 +231,8 @@ umount /var/lib/containers /var/tmp
 rm -rf "$scratch/containers" "$scratch/tmp"
 umount "$scratch"
 rmdir "$scratch"
-# Give the downloaded image's space back to the SSD. Not on an encrypted disk: LUKS doesn't pass
-# discards through by default, so fstrim fails there (and that's fine)
+# Give the downloaded image's space back to the SSD (also through LUKS, opened with discards).
+# A disk without TRIM support fails here, and that's fine
 fstrim /mnt 2>/dev/null || true
 cleanup
 sync

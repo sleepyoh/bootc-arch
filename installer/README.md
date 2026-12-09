@@ -86,8 +86,16 @@ could be made to unlock the disk for anyone who boots their own system.
 - **`--skip-finalize`.** bootc's last step remounts the target read-only, which fails ("mount point
   is busy") because the container bootc runs in is stored on the target, and the installer still
   writes to it afterwards. Instead the installer trims and unmounts at the end, which does the same.
-  On an encrypted disk the trim fails (LUKS doesn't pass discards through by default); that's
-  ignored.
+- **Encrypted disks are opened with `--allow-discards --persistent`.** The flag is saved in the
+  LUKS2 header, so every unlock passes TRIM through: the trim at the end works, and so does the
+  installed system's weekly `fstrim.timer`. (Without it, both failed quietly on every encrypted
+  install.) Disks installed before 2026-12-09 need it once:
+  `sudo cryptsetup --allow-discards --persistent refresh root`. Check with
+  `sudo fstrim -v /sysroot`: `/` is the read-only composefs mount, where fstrim always says "not
+  supported"; the ext4 root is `/sysroot` (`/etc` and `/var` are on it too). Tested 2026-12-09 in
+  the VM: `discards` in `cryptsetup status`, and the weekly `fstrim.service` trims it.
+- **The live system runs systemd-timesyncd**, and the installer waits up to 15 s for the clock
+  after the network is up: HTTPS to ghcr.io fails on a clock that's far off (a flat CMOS battery).
 - **ext4 with `-O verity`**: composefs uses fs-verity.
 - **The hostname goes in the deployment's own `/etc`** (`/mnt/state/deploy/<id>/etc`), the one
   the system boots with. `/mnt/etc` is never used.
