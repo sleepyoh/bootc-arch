@@ -19,7 +19,7 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | Lock, idle | swaylock, swayidle (lock after 10 min, screens off after 15) |
 | Wallpaper | swaybg, Arch's `archwave.png`, also behind the overview |
 | CPU turbo | Off at every boot (cooler and quieter, enough for browsing); the bar's button turns it on until the next boot |
-| Terminal | alacritty |
+| Terminal | alacritty, running fish (the login shell stays bash) |
 | Apps | Firefox, Nautilus, File Roller, Loupe, Papers, Text Editor, Calculator, Mission Center, pavucontrol |
 
 The config is system-wide, in `files/` (copied by `03config.sh`). To try changes on a running

@@ -1,5 +1,10 @@
 # Alacritty, the terminal (Mod+Return). System-wide; ~/.config/alacritty/alacritty.toml wins.
 
+# fish in the terminal (from base/03cli.sh). The login shell stays bash, so login, the session
+# and scripts are unchanged (fish doesn't read /etc/profile)
+[terminal]
+shell = { program = "/usr/bin/fish" }
+
 [window]
 padding = { x = 14, y = 12 }
 opacity = 0.92
