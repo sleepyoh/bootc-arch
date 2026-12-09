@@ -16,7 +16,7 @@ iso:
     mkdir -p "{{ out }}"
     sudo podman run --rm --privileged --network host --pull=newer \
         -v "{{ here }}/..:/src:ro" -v "{{ out }}:/out" \
-        -e HOST_UID="$(id -u)" quay.io/archlinux/archlinux:latest bash /src/installer/build.sh
+        -e HOST_UID="$(id -u)" -e GITHUB_ACTIONS="${GITHUB_ACTIONS:-}" quay.io/archlinux/archlinux:latest bash /src/installer/build.sh
 
 # Boot the newest ISO in a VM, with output/target.img as the disk to install to
 vm ram="8G": _target

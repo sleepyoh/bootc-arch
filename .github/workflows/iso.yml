@@ -1,0 +1,52 @@
+---
+name: Build installer ISO
+on:
+  # The ISO holds the installer and the list of flavors, not the images (they're downloaded
+  # during the install), so it only needs a rebuild when one of these changes
+  push:
+    branches: [main]
+    paths:
+      - 'installer/**'
+      - 'flavors/**'
+      - 'settings.env'
+      - '.github/workflows/iso.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # to replace the release
+
+jobs:
+  build_iso:
+    name: Build installer ISO
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Install just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
+
+      # build.sh sees GITHUB_ACTIONS=true (the justfile passes it in), so the ISO only lists
+      # the images on ghcr.io
+      - name: Build ISO
+        run: just installer::iso
+
+      - name: Checksum
+        run: cd installer/output && sha256sum *.iso > SHA256SUMS
+
+      # One release, "installer", replaced by every build: the old one and its tag go first
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete installer --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
+          gh release create installer installer/output/*.iso installer/output/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "Installer ISO $(date -u +%Y-%m-%d)" \
+              --notes "Write the ISO to a USB stick and boot it. UEFI only, Secure Boot off. The system image is downloaded during the install, so it needs a network connection."

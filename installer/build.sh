@@ -49,7 +49,12 @@ ghcr=${ghcr,,}
             *) title=${flavor^} ;;
         esac
         image="$IMAGE_NAME-$flavor"
-        printf '    %q\n' "$title (home registry)|$REGISTRY/$image:latest" "$title (GitHub)|$ghcr/$image:latest"
+        # The ISO GitHub Actions builds (and publishes) only lists GitHub: the home registry is
+        # only reachable at home
+        if [[ "${GITHUB_ACTIONS:-}" != true ]]; then
+            printf '    %q\n' "$title (home registry)|$REGISTRY/$image:latest"
+        fi
+        printf '    %q\n' "$title (GitHub)|$ghcr/$image:latest"
     done
     echo ')'
 } > "$etc/installer.conf"

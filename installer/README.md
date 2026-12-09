@@ -14,6 +14,12 @@ just installer::vm-clean  # remove the test disk, for a fresh install
 Run them from the repo root (inside `installer/`, `just` finds this folder's justfile on its own
 and doesn't know the `installer::` prefix: there it's just `just iso`).
 
+GitHub Actions also builds the ISO (`.github/workflows/iso.yml`) and publishes it as the repo's
+`installer` release, with its `SHA256SUMS`. Each build replaces the last one, so there's only ever
+one download. It rebuilds when `installer/`, `flavors/` or `settings.env` changes (the ISO holds the
+installer and the list of flavors, not the images); "Run workflow" makes a fresh one by hand. That
+ISO only lists the images on GitHub, not the home registry.
+
 Write the ISO to a USB stick (`dd if=<iso> of=/dev/sdX bs=4M oflag=direct status=progress`, or
 any image writer) and boot it. UEFI only, Secure Boot off (the installed system's systemd-boot
 is unsigned too). It needs a network connection while installing: wired works by itself, and the
