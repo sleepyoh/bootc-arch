@@ -9,7 +9,7 @@ One base, several flavors. Each flavor adds its own desktop and apps:
 
 - `kde`: minimal, hand-picked Plasma with Plasma Login Manager
 - `gnome`: minimal, hand-picked GNOME with GDM, plus Dash to Dock and Blur My Shell
-- `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty (Arch repo packages only)
+- `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty
 
 It's my personal image, so the package lists are what I use. It's built to be easy to change.
 Still experimental.
@@ -24,7 +24,8 @@ Still experimental.
 4. **Config files**: `system_files/` mirrors the filesystem root and is copied into the image.
 5. **My own apps** in `apps/` (Stresser, blacksail, Cryo Shade, drydock) are built from their
    GitHub repos. Keep or drop them in your flavor's `02apps.sh`. drydock, the update app, only
-   works with my setup: it reads my local registry and my build server. Leave it out.
+   works with my setup: it reads the registry over plain HTTP (not ghcr.io) and starts builds on my
+   build server. Leave it out.
 
 ## Layout
 

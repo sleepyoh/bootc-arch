@@ -1,7 +1,7 @@
 #!/bin/bash
 set -ouex pipefail
 
-# Graphical apps, only from the Arch repos (this flavor runs nothing from apps/).
+# Graphical apps from the Arch repos, then my own apps from apps/.
 # After the desktop, so pacman uses what it already has instead of picking something else.
 # Nautilus is also the GNOME portal's file chooser.
 pacman -S --noconfirm \
@@ -15,3 +15,22 @@ pacman -S --noconfirm \
     gnome-calculator \
     mission-center \
     pavucontrol
+
+# Needed by my own apps, below
+# blacksail and drydock. Also brings the Qt that Stresser is built with:
+pacman -S --noconfirm \
+    pyside6
+# blacksail:
+pacman -S --noconfirm \
+    umu-launcher \
+    python-tomli-w \
+    cabextract \
+    icoutils \
+    gamemode \
+    lib32-gamemode \
+    gamescope
+
+# My own apps
+bash /ctx/apps/stresser.sh
+bash /ctx/apps/blacksail.sh
+bash /ctx/apps/drydock.sh
