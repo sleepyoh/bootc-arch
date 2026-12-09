@@ -44,41 +44,25 @@ Everything is installed at build time: nothing on the running system updates its
 Needs `just` and `podman`. The disk image steps use `sudo`.
 
 ```shell
-just build            # the default flavor from settings.env, or: just build gnome
-just disk-image       # install it to bootable.img (or: just disk-image gnome)
-just run-vm           # boot it with systemd-vmspawn (UEFI), or: just qcow2 for GNOME Boxes
-just ssh              # root shell in the running VM
+just build <flavor>         # a folder in flavors/, e.g. just build gnome
+just disk-image <flavor>    # install it to bootable.img
+just run-vm                 # boot it with systemd-vmspawn (UEFI), or: just qcow2 for GNOME Boxes
+just ssh                    # root shell in the running VM
 ```
 
-Images are named `<IMAGE_NAME>-<flavor>`, for example `bootc-arch-kde`.
+`<flavor>` is the name of a folder in `flavors/`. Leave it out to use `DEFAULT_FLAVOR` from
+`settings.env`; this works for every command that takes a flavor. Images are named
+`<IMAGE_NAME>-<flavor>`, for example `bootc-arch-kde`.
 
 ## Install
 
-UEFI only, with Secure Boot off: systemd-boot in the image is unsigned.
-
-### From a USB stick
-
-This is the normal way. Download the ISO from the
+Download the ISO from the
 [`installer` release](https://github.com/sleepyoh/bootc-arch/releases/tag/installer), or build
 your own with `just installer::iso`, and write it to a USB stick. It boots into a small text
 installer: pick the flavor, the disk and whether to encrypt it, and it downloads and installs the
 image. See [installer/README.md](installer/README.md).
 
-### From a disk image
-
-The other way, without the installer. It installs an image you built yourself, unencrypted, and
-overwrites the whole disk. Build an image file the exact size of the target disk
-(`lsblk -bdno SIZE /dev/<disk>` gives the size in bytes), on a disk other than the one you're
-installing to:
-
-```shell
-just build gnome
-just install-image /path/to/disk.img <disk size in bytes> gnome
-```
-
-Then boot a live USB and write the file to the disk with `dd` (all of it, without `conv=sparse`).
-The installed system updates from `<REGISTRY>` in `settings.env`, so later builds go there
-(see Updates).
+UEFI only, with Secure Boot off: systemd-boot in the image is unsigned.
 
 ### First boot
 
@@ -87,17 +71,16 @@ The console asks for a username and password, then the login screen starts. That
 
 ### Updates
 
-An installed system tracks `<IMAGE_NAME>-<flavor>:latest` in the registry it was installed from:
-the one picked in the installer, or `<REGISTRY>` for a disk image. `sudo bootc upgrade` pulls the
-next build and boots it on the next restart.
+An installed system tracks `<IMAGE_NAME>-<flavor>:latest` in the registry picked in the
+installer. `sudo bootc upgrade` pulls the next build and boots it on the next restart.
 
 To publish your own builds, set `REGISTRY` (and `REGISTRY_INSECURE` for a plain-HTTP one) in
 `settings.env`, then:
 
 ```shell
-just build gnome
-just rechunk gnome    # splits the image into small layers, so updates download less
-just push gnome       # pushes <REGISTRY>/<IMAGE_NAME>-gnome as latest and today's date (YYYYMMDD)
+just build <flavor>
+just rechunk <flavor>    # splits the image into small layers, so updates download less
+just push <flavor>       # pushes <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today's date (YYYYMMDD)
 ```
 
 A dated tag lets you pin an older build with `bootc switch`. It then gets no updates until you
