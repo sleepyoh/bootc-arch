@@ -54,16 +54,56 @@ Images are named `<IMAGE_NAME>-<flavor>`, for example `bootc-arch-kde`.
 
 ## Install
 
-- **From a USB stick**: `just installer::iso` builds an installer ISO that boots into a small text
-  installer: pick the flavor, the disk and whether to encrypt it, and it installs the image. Your
-  user is created on the first boot. See [installer/README.md](installer/README.md).
-- **Updates**: installed systems track `<REGISTRY>/<IMAGE_NAME>-<flavor>:latest`. Build, then
-  `just rechunk` (splits the image into small layers, so updates download less) and `just push`.
-- **On a disk**: `just install-image <file> <disk size in bytes> [flavor]` writes an image of the
-  disk's exact size. Write it to the disk from a live USB with `dd`.
-- **Secure Boot must be off**: systemd-boot in the image is unsigned.
-- **First boot**: the console asks for a username and password, then the login screen starts.
-  That user can use `sudo` (wheel); root stays locked.
+UEFI only, with Secure Boot off: systemd-boot in the image is unsigned.
+
+### From a USB stick
+
+This is the normal way. Download the ISO from the
+[`installer` release](https://github.com/sleepyoh/bootc-arch/releases/tag/installer), or build
+your own with `just installer::iso`, and write it to a USB stick. It boots into a small text
+installer: pick the flavor, the disk and whether to encrypt it, and it downloads and installs the
+image. See [installer/README.md](installer/README.md).
+
+### From a disk image
+
+The other way, without the installer. It installs an image you built yourself, unencrypted, and
+overwrites the whole disk. Build an image file the exact size of the target disk
+(`lsblk -bdno SIZE /dev/<disk>` gives the size in bytes), on a disk other than the one you're
+installing to:
+
+```shell
+just build gnome
+just install-image /path/to/disk.img <disk size in bytes> gnome
+```
+
+Then boot a live USB and write the file to the disk with `dd` (all of it, without `conv=sparse`).
+The installed system updates from `<REGISTRY>` in `settings.env`, so later builds go there
+(see Updates).
+
+### First boot
+
+The console asks for a username and password, then the login screen starts. That user can use
+`sudo` (wheel); root stays locked.
+
+### Updates
+
+An installed system tracks `<IMAGE_NAME>-<flavor>:latest` in the registry it was installed from:
+the one picked in the installer, or `<REGISTRY>` for a disk image. `sudo bootc upgrade` pulls the
+next build and boots it on the next restart.
+
+To publish your own builds, set `REGISTRY` (and `REGISTRY_INSECURE` for a plain-HTTP one) in
+`settings.env`, then:
+
+```shell
+just build gnome
+just rechunk gnome    # splits the image into small layers, so updates download less
+just push gnome       # pushes <REGISTRY>/<IMAGE_NAME>-gnome as latest and today's date (YYYYMMDD)
+```
+
+A dated tag lets you pin an older build with `bootc switch`. It then gets no updates until you
+switch back to `latest`.
+
+### Prebuilt images
 
 `.github/workflows/build.yml` builds every flavor daily (the list is in its `matrix`), pushes them
 to ghcr.io and signs them with cosign. `cosign.pub` is the public key:
