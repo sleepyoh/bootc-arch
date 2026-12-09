@@ -17,7 +17,11 @@ RUN pacman -Syu --noconfirm make git rust go-md2man ostree glibc pkgconf
 
 # Built on disk, not in a tmpfs /tmp: the build is several GB, more than half the build
 # server's RAM (the linker died with a bus error). This stage is thrown away anyway.
-RUN git clone --depth 1 https://github.com/bootc-dev/bootc.git /build/bootc && \
+# The newest release (vX.Y.Z tag), not main: released code, and the version it reports is exact.
+RUN tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/bootc-dev/bootc.git 'v*' | \
+        grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+$' | head -1) && \
+    echo "bootc $tag" && \
+    git clone --depth 1 --branch "$tag" https://github.com/bootc-dev/bootc.git /build/bootc && \
     make -C /build/bootc bin install install-ostree-hooks DESTDIR=/output \
         CARGO_OPTIONS="--no-default-features --features install-to-disk"
 
