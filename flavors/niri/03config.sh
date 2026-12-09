@@ -9,7 +9,7 @@ set -ouex pipefail
 #   /etc/alacritty/alacritty.toml    the terminal
 #   /etc/swaylock/config             the lock screen
 #   /etc/greetd/config.toml          the login screen
-#   /etc/dconf/                      dark GTK theme, icons and fonts for GTK apps
+#   /etc/dconf/                      dark GTK theme, icons and fonts for GTK apps (and Qt apps, see config.kdl)
 #   /usr/bin/niri-power-menu         lock, log out, suspend, reboot, power off
 #   /usr/bin/niri-grid               quarter tiling (Mod+G)
 #   /usr/bin/niri-turbo              the bar's turbo button

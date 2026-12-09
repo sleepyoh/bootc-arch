@@ -82,6 +82,12 @@ cursor {
     hide-when-typing
 }
 
+// Qt apps (drydock, Stresser, blacksail) take their colors, icons and fonts from the GTK
+// settings in /etc/dconf, so they're dark too. Without it Qt has no desktop to ask and stays light.
+environment {
+    QT_QPA_PLATFORMTHEME "gtk3"
+}
+
 // What starts with niri
 spawn-at-startup "waybar"
 spawn-at-startup "swaybg" "--mode" "fill" "--image" "/usr/share/backgrounds/archlinux/archwave.png"
