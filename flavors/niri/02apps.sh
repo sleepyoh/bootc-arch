@@ -14,7 +14,13 @@ pacman -S --noconfirm \
     gnome-text-editor \
     gnome-calculator \
     mission-center \
-    pavucontrol
+    pavucontrol \
+    gnome-boxes \
+    vlc \
+    vlc-plugins-all \
+    steam \
+    telegram-desktop \
+    code
 
 # Needed by my own apps, below
 # blacksail and drydock. Also brings the Qt that Stresser is built with:
