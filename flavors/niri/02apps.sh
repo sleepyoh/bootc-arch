@@ -8,8 +8,10 @@ pacman -S --noconfirm \
     firefox \
     nautilus \
     gvfs-mtp \
+    gvfs-smb \
     file-roller \
     loupe \
+    drawing \
     papers \
     gnome-text-editor \
     gnome-calculator \
@@ -20,7 +22,9 @@ pacman -S --noconfirm \
     vlc-plugins-all \
     steam \
     telegram-desktop \
-    code
+    code \
+    obs-studio \
+    remmina
 
 # Needed by my own apps, below
 # blacksail and drydock. Also brings the Qt that Stresser is built with:
@@ -40,3 +44,7 @@ pacman -S --noconfirm \
 bash /ctx/apps/stresser.sh
 bash /ctx/apps/blacksail.sh
 bash /ctx/apps/drydock.sh
+
+# Other apps
+bash /ctx/apps/pcsx2.sh
+bash /ctx/apps/obsvkcapture.sh # needs obs-studio, from the list at the top

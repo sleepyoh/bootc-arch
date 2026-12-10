@@ -54,9 +54,10 @@ pacman -S --noconfirm \
     papirus-icon-theme \
     dconf
 
-# Bluetooth, for machines that have it. niri has no Bluetooth panel: blueman would be one.
-#pacman -S --noconfirm \
-#    bluez \
-#    bluez-utils \
-#    blueman
-#systemctl enable bluetooth.service
+# Bluetooth. niri has no Bluetooth panel: blueman is one, and its tray icon starts on its own
+# (its file in /etc/xdg/autostart, which niri's session runs)
+pacman -S --noconfirm \
+    bluez \
+    bluez-utils \
+    blueman
+systemctl enable bluetooth.service
