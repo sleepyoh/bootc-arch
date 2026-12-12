@@ -106,7 +106,9 @@ In VMs: installs from the home registry and from ghcr.io, with and without encry
 check refusing a tag that isn't there; the Secure Boot setup with Microsoft's keys (above); and the
 bootc fix (Type 1 to UKI upgrade with and without LUKS, `/etc` merge, rollback both ways).
 
-Not tested yet: Wi-Fi (`nmtui`) in the installer, and TPM unlock (not supported).
+Not tested yet: Wi-Fi (`nmtui`) in the installer. TPM unlock was tested in a VM (Secure Boot on: it
+unlocks without the passphrase; Secure Boot off: it asks for it again); the installer doesn't set
+it up.
 
 ## Encryption
 
@@ -126,7 +128,8 @@ The installer tells them apart by looking for `/boot/EFI/Linux/*.efi` in the ima
 
 The initramfs is built in the image, so the keyboard layout at the unlock prompt is the image's
 `CONSOLE_KEYMAP`. The live system uses the same layout, so the passphrase is typed the same way
-both times. No TPM unlock: the initramfs has no TPM support yet.
+both times. The installer only sets up the passphrase. The initramfs can also unlock with the TPM,
+but enrolling one is up to you (main README: Secure Boot).
 
 ## Rules that are easy to break
 

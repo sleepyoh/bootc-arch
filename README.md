@@ -105,7 +105,11 @@ once it's enrolled in its list (MOK). That's once per computer:
 The UKI is made after rechunking (`just uki`, `Containerfile.uki`; `just rechunk` runs it at its
 end), because rechunking changes the files' modification times, which the digest covers. Its
 command line is the same on every computer: the initramfs finds the root partition by its type
-and asks for the passphrase if it's encrypted. No TPM.
+and asks for the passphrase if it's encrypted.
+
+TPM: the initramfs can unlock an encrypted disk with the TPM, but nothing here sets that up.
+Enrolling a TPM key (with systemd's own tools) is up to you, on your own machine; the passphrase
+stays as the fallback.
 
 In a fork, `just secureboot-key` makes your own key pair. Commit `secureboot/MOK.crt`, keep a copy
 of `secureboot/MOK.key` somewhere safe (it's gitignored), and put it in the `MOK_KEY` repository

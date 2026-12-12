@@ -7,8 +7,11 @@ printf "systemdsystemconfdir=/etc/systemd/system\nsystemdsystemunitdir=/usr/lib/
 
 # Generic initramfs with the ostree and bootc modules, our wait-for-passphrase
 # (system_files/usr/lib/dracut/modules.d: no time limit at the disk passphrase prompt), and
-# tpm2-tss for TPM unlock (named here so the build fails if base/01base.sh loses tpm2-tools)
-printf 'reproducible=yes\nhostonly=no\ncompress=zstd\nadd_dracutmodules+=" ostree bootc wait-for-passphrase tpm2-tss "\n' \
+# tpm2-tss for TPM unlock (named here so the build fails if base/01base.sh loses tpm2-tools), and
+# systemd-pcrextend: after unlocking, systemd-cryptsetup measures the volume into the TPM with its
+# helper; without it the initramfs logs "Could not extend PCR" (harmless for a PCR 7 binding, but
+# the measurements systemd expects for other TPM policies would be missing)
+printf 'reproducible=yes\nhostonly=no\ncompress=zstd\nadd_dracutmodules+=" ostree bootc wait-for-passphrase tpm2-tss systemd-pcrextend "\n' \
     > /usr/lib/dracut/dracut.conf.d/30-bootc-arch-bootc-container-build.conf
 
 # VM testing: include the vsock driver, so /dev/vsock exists before systemd-ssh-generator
