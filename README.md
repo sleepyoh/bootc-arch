@@ -1,5 +1,10 @@
 # bootc-arch
 
+**A sealed, custom Arch Linux bootc image, with an installer that supports encryption.**
+
+Sealed: the kernel, the initramfs and a digest of the whole OS are signed together as one file
+(a UKI), so with Secure Boot on, the machine only boots the system exactly as it was built.
+
 An Arch Linux [bootc](https://github.com/bootc-dev/bootc) image: the whole OS is built as a
 container image from a few small scripts, and a machine updates by pulling the next build
 (`bootc upgrade`). Based on the [bootcrew](https://github.com/bootcrew/mono) Arch image: bootc
