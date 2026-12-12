@@ -225,6 +225,7 @@ podman run --rm --privileged --pid=host --network none --security-opt label=disa
     "$image" sh -c 'if [ -x /usr/libexec/install-shim ]; then /usr/libexec/install-shim --boot-entry /target/boot/efi; fi'
 
 step "Finishing"
+# bootc writes them to the EFI partition (/mnt/boot/efi); /mnt/boot on the root is only a fallback
 entries=(/mnt/boot/efi/loader/entries/*.conf /mnt/boot/loader/entries/*.conf)
 ((${#entries[@]})) || die "bootc wrote no boot entry."
 if [[ -n "${luks_uuid:-}" ]] && ! $uki; then
