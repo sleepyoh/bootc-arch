@@ -1,7 +1,8 @@
-# The installer ISO (just module, loaded by "mod installer" in the main Justfile):
+# The installer ISO (just module, loaded by "mod? installer" in the main Justfile):
 #   just installer::iso       build output/<name>-installer-<date>-x86_64.iso
 #   just installer::vm        boot it in a VM with an empty 64G disk, and install
 #   just installer::vm-disk   boot the installed disk
+#   just installer::vm-clean  remove the test disk, for a fresh install
 
 ovmf := "/usr/share/edk2/x64"
 here := source_directory()

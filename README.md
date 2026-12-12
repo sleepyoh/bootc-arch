@@ -48,15 +48,14 @@ Everything is installed at build time: nothing on the running system updates its
 Needs `just` and `podman`. The disk image steps use `sudo`.
 
 ```shell
-just build <flavor>         # a folder in flavors/, e.g. just build gnome
+just build <flavor>         # e.g. just build gnome
 just disk-image <flavor>    # install it to bootable.img
 just run-vm                 # boot it with systemd-vmspawn (UEFI), or: just qcow2 for GNOME Boxes
 just ssh                    # root shell in the running VM
 ```
 
-`<flavor>` is the name of a folder in `flavors/`. Leave it out to use `DEFAULT_FLAVOR` from
-`settings.env`; this works for every command that takes a flavor. Images are named
-`<IMAGE_NAME>-<flavor>`, for example `bootc-arch-kde`.
+`<flavor>` is a folder in `flavors/`. Every command that takes one uses `DEFAULT_FLAVOR` from
+`settings.env` when it's left out. Images are named `<IMAGE_NAME>-<flavor>`, e.g. `bootc-arch-kde`.
 
 ## Install
 
@@ -70,27 +69,26 @@ UEFI only. Secure Boot can stay on, see below.
 
 ### Secure Boot
 
-Fedora's shim, signed by Microsoft, starts systemd-boot, and systemd-boot starts a Unified Kernel
-Image (UKI): the kernel, initramfs and kernel command line in one file. The command line holds the
-image's composefs digest, so every file in `/usr` is checked against it too: a "sealed" image. The
-build signs systemd-boot and the UKI with this repo's own key, whose certificate is
-`secureboot/MOK.crt`. shim only trusts that key once it's enrolled in its list (MOK), once per
-computer:
+Fedora's shim, signed by Microsoft, starts systemd-boot, which starts a Unified Kernel Image
+(UKI): the kernel, initramfs and kernel command line in one file. The command line holds the
+image's composefs digest, so every file in `/usr` is checked too: a "sealed" image. systemd-boot
+and the UKI are signed with this repo's key (certificate `secureboot/MOK.crt`), which shim trusts
+once it's enrolled in its list (MOK). That's once per computer:
 
-- **From the USB stick**: the first time it boots, shim says "Verification failed" and opens
-  MokManager. Pick *Enroll key from disk*, the stick, `MOK.cer`, *Continue*, *Yes*, *Reboot*. The
-  installed system is signed with the same key, so that's all.
-- **A system that was installed with Secure Boot off**: after a `bootc upgrade` to a signed
-  build and a restart (so it runs the UKI), run `secureboot-enroll`. It puts shim on the EFI
-  partition and asks for a one-time password. Restart, choose *Enroll MOK* in MokManager and type
-  it, then turn Secure Boot on in the firmware settings. A system installed with an older build
-  (separate kernel and initramfs) moves to the UKI with a normal `bootc upgrade`; that needs the
-  bootc fix in `patches/bootc/`, so it has to run a build with that fix first.
+- **From the USB stick**: on its first boot shim says "Verification failed" and opens MokManager.
+  Pick *Enroll key from disk*, the stick, `MOK.cer`, *Continue*, *Yes*, *Reboot*. The installed
+  system is signed with the same key, so that's all.
+- **On a system installed with Secure Boot off**: `bootc upgrade` to a signed build and restart
+  (so it runs the UKI), then run `secureboot-enroll`. It puts shim on the EFI partition and asks
+  for a one-time password. Restart, choose *Enroll MOK* in MokManager and type it, then turn
+  Secure Boot on in the firmware settings. A system installed with an older build (separate kernel
+  and initramfs) can only make that upgrade once it runs a build with the bootc fix in
+  `patches/bootc/`.
 
-The UKI is made after rechunking (`just uki`, `Containerfile.uki`), because rechunking changes the
-files' modification times, which the digest covers. `just rechunk` runs it at its end. The UKI's
-command line is the same on every computer: the initramfs finds the root partition by its type,
-and asks for the passphrase if it's encrypted. No TPM is used.
+The UKI is made after rechunking (`just uki`, `Containerfile.uki`; `just rechunk` runs it at its
+end), because rechunking changes the files' modification times, which the digest covers. Its
+command line is the same on every computer: the initramfs finds the root partition by its type
+and asks for the passphrase if it's encrypted. No TPM.
 
 In a fork, `just secureboot-key` makes your own key pair. Commit `secureboot/MOK.crt`, keep a copy
 of `secureboot/MOK.key` somewhere safe (it's gitignored), and put it in the `MOK_KEY` repository
@@ -112,8 +110,8 @@ To publish your own builds, set `REGISTRY` (and `REGISTRY_INSECURE` for a plain-
 
 ```shell
 just build <flavor>
-just rechunk <flavor>    # splits the image into small layers, so updates download less, then makes the UKI
-just push <flavor>       # pushes <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today's date (YYYYMMDD)
+just rechunk <flavor>    # small layers, so updates download less; then the UKI
+just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today's date (YYYYMMDD)
 ```
 
 A dated tag lets you pin an older build with `bootc switch`. It then gets no updates until you
