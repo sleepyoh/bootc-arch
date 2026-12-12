@@ -1,0 +1,3 @@
+# Mount the root filesystem read-write, like the boot entries bootc writes itself. A UKI's command
+# line only has what's in kargs.d (plus the composefs digest), so it needs this here.
+kargs = ["rw"]

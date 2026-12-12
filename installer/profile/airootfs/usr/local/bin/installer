@@ -195,6 +195,14 @@ mount --bind "$scratch/containers" /var/lib/containers
 
 step "Downloading $image"
 podman pull "$image"
+# A signed UKI (just uki) has its kernel command line built in, the same on every computer, and
+# bootc refuses --karg for it. The initramfs then finds the root partition by its type and
+# unlocks it (systemd-gpt-auto-generator). Images without one need rd.luks.name.
+uki=false
+if podman run --rm --network none "$image" sh -c 'ls /boot/EFI/Linux/*.efi' >/dev/null 2>&1; then
+    uki=true
+    kargs=()
+fi
 
 step "Installing"
 efivars=()
@@ -219,7 +227,7 @@ podman run --rm --privileged --pid=host --network none --security-opt label=disa
 step "Finishing"
 entries=(/mnt/boot/efi/loader/entries/*.conf /mnt/boot/loader/entries/*.conf)
 ((${#entries[@]})) || die "bootc wrote no boot entry."
-if [[ -n "${luks_uuid:-}" ]]; then
+if [[ -n "${luks_uuid:-}" ]] && ! $uki; then
     # Older bootc ignored --karg on composefs: make sure every entry unlocks the disk
     arg="rd.luks.name=$luks_uuid=root"
     for entry in "${entries[@]}"; do

@@ -87,6 +87,11 @@ rechunk flavor=default_flavor tag=default_tag:
     set -euo pipefail
     # localhost/: a bare name also matches a copy pulled from the registry, if this PC has one
     image="localhost/{{ image(flavor) }}:{{ tag }}"
+    # Rechunking changes the files' modification times, so a UKI's digest wouldn't match anymore
+    if podman run --rm --network=none "$image" sh -c 'ls /boot/EFI/Linux/*.efi' >/dev/null 2>&1; then
+        echo "$image already has a UKI (just uki): rebuild it instead of rechunking it again" >&2
+        exit 1
+    fi
     old_id=$(podman images -q --no-trunc "$image")
     # drydock shows what's new in an image from these two labels
     version=$(podman run --rm --network=none "$image" sh -c '. /etc/os-release; echo "$IMAGE_VERSION"')
@@ -106,6 +111,31 @@ rechunk flavor=default_flavor tag=default_tag:
     if [[ "$(podman images -q --no-trunc "$image")" != "$old_id" ]]; then
         podman rmi "$old_id" 2>/dev/null || echo "Kept the image from before rechunking ($old_id): still in use"
     fi
+    # Then the signed UKI, which has to come after rechunking
+    {{ just_executable() }} uki "{{ flavor }}" "{{ tag }}"
+
+# Move the kernel and initramfs into a signed UKI (Containerfile.uki). just rechunk runs it at its
+# end. Needs the Secure Boot key; without it the image keeps its kernel and initramfs (Type 1).
+[group('Image')]
+uki flavor=default_flavor tag=default_tag:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    image="localhost/{{ image(flavor) }}:{{ tag }}"
+    if [[ -n "${MOK_KEY:-}" ]]; then
+        secrets=(--secret id=mok_key,env=MOK_KEY)
+    elif [[ -f secureboot/MOK.key ]]; then
+        secrets=(--secret id=mok_key,src=secureboot/MOK.key)
+    else
+        echo "No secureboot/MOK.key: no UKI, the image keeps its kernel and initramfs"
+        exit 0
+    fi
+    if podman run --rm --network=none "$image" sh -c 'ls /boot/EFI/Linux/*.efi' >/dev/null 2>&1; then
+        echo "$image already has a UKI"
+        exit 0
+    fi
+    # The image from before stays as the new one's base layers, untagged: nothing to remove
+    podman build "${secrets[@]}" --pull=never --build-arg IMAGE="$image" \
+        --tag "$image" --file Containerfile.uki .
 
 # Push the built image to the local registry, as latest and today's date
 [group('Image')]

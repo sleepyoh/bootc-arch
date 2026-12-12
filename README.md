@@ -37,6 +37,7 @@ Still experimental.
 | `apps/` | Apps from outside the Arch repos: upstream releases (PCSX2, Mindustry), my own apps built from their git repos, and one AUR package (obs-vkcapture). Only run if a flavor's `02apps.sh` lists them |
 | `finish/` | Always last: services, initramfs, Secure Boot (shim and signing), cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are |
+| `Containerfile.uki` | A second build after rechunking: the signed UKI (see [Secure Boot](#secure-boot)) |
 
 Scripts run by number within each folder, so a new numbered script needs no other change.
 Everything is installed at build time: nothing on the running system updates itself.
@@ -68,9 +69,12 @@ UEFI only. Secure Boot can stay on, see below.
 
 ### Secure Boot
 
-Fedora's shim, signed by Microsoft, starts systemd-boot, and systemd-boot starts the kernel. The
-build signs both with this repo's own key, whose certificate is `secureboot/MOK.crt`. shim only
-trusts that key once it's enrolled in its list (MOK), once per computer:
+Fedora's shim, signed by Microsoft, starts systemd-boot, and systemd-boot starts a Unified Kernel
+Image (UKI): the kernel, initramfs and kernel command line in one file. The command line holds the
+image's composefs digest, so every file in `/usr` is checked against it too: a "sealed" image. The
+build signs systemd-boot and the UKI with this repo's own key, whose certificate is
+`secureboot/MOK.crt`. shim only trusts that key once it's enrolled in its list (MOK), once per
+computer:
 
 - **From the USB stick**: the first time it boots, shim says "Verification failed" and opens
   MokManager. Pick *Enroll key from disk*, the stick, `MOK.cer`, *Continue*, *Yes*, *Reboot*. The
@@ -80,11 +84,15 @@ trusts that key once it's enrolled in its list (MOK), once per computer:
   `sudo mokutil --import /usr/lib/shim/MOK.der` asks for a one-time password. Restart, choose
   *Enroll MOK* in MokManager and type it, then turn Secure Boot on in the firmware settings.
 
-Secure Boot checks the kernel and systemd-boot, not the initramfs. No TPM is used.
+The UKI is made after rechunking (`just uki`, `Containerfile.uki`), because rechunking changes the
+files' modification times, which the digest covers. `just rechunk` runs it at its end. The UKI's
+command line is the same on every computer: the initramfs finds the root partition by its type,
+and asks for the passphrase if it's encrypted. No TPM is used.
 
 In a fork, `just secureboot-key` makes your own key pair. Commit `secureboot/MOK.crt`, keep a copy
 of `secureboot/MOK.key` somewhere safe (it's gitignored), and put it in the `MOK_KEY` repository
-secret for the GitHub builds. Without the key, builds are unsigned and need Secure Boot off.
+secret for the GitHub builds. Without the key, builds are unsigned, have no UKI (the kernel and
+initramfs stay separate) and need Secure Boot off.
 
 ### First boot
 
@@ -101,7 +109,7 @@ To publish your own builds, set `REGISTRY` (and `REGISTRY_INSECURE` for a plain-
 
 ```shell
 just build <flavor>
-just rechunk <flavor>    # splits the image into small layers, so updates download less
+just rechunk <flavor>    # splits the image into small layers, so updates download less, then makes the UKI
 just push <flavor>       # pushes <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today's date (YYYYMMDD)
 ```
 

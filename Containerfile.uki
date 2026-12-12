@@ -1,0 +1,35 @@
+# The second build, after "just rechunk" (just uki): moves the kernel and initramfs out of
+# /usr/lib/modules into a signed Unified Kernel Image (UKI) in /boot/EFI/Linux. Its command line
+# holds the composefs digest of the image, so with Secure Boot on everything is checked, from the
+# kernel and initramfs to every file in /usr: a "sealed" image (bootc's docs, building/sealed images).
+#
+# After rechunking, not in the Containerfile: chunkah sets every file's modification time, and the
+# digest covers those. bootc leaves /boot out of the digest, so adding the UKI doesn't change it.
+
+ARG IMAGE
+
+# The image without its kernel and initramfs (they're in the UKI). This is what gets installed
+FROM ${IMAGE} AS split
+# (bootc moves them with a rename, so the output has to be on the same file system; deleted again
+# in the same step, so they're not in the layer)
+RUN bootc container split-kernel-and-rootfs --rootfs / --output /kernel && rm -rf /kernel
+
+# Builds the UKI from the kernel and initramfs, with the digest of the split image above. ukify
+# from the same package lists the image was built with, so it matches the image's systemd-stub
+FROM ${IMAGE} AS uki
+RUN --mount=type=tmpfs,dst=/tmp \
+    mkdir -p /usr/lib/sysimage/cache/pacman/pkg && \
+    pacman -S --noconfirm --needed systemd-ukify sbsigntools
+RUN --mount=type=bind,from=split,target=/target \
+    --mount=type=bind,source=secureboot/MOK.crt,target=/run/MOK.crt \
+    --mount=type=secret,id=mok_key,required=true \
+    --mount=type=tmpfs,dst=/tmp \
+    --mount=type=tmpfs,dst=/var/tmp \
+    kver=$(ls /usr/lib/modules) && mkdir /out && \
+    bootc container ukify --rootfs /target --kernel-dir "/usr/lib/modules/$kver" -- \
+        --output "/out/$kver.efi" --signtool sbsign \
+        --secureboot-private-key /run/secrets/mok_key --secureboot-certificate /run/MOK.crt && \
+    sbverify --cert /run/MOK.crt "/out/$kver.efi"
+
+FROM split
+COPY --from=uki /out/ /boot/EFI/Linux/

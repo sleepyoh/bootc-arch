@@ -79,7 +79,8 @@ Without `secureboot/MOK.key` the ISO stays unsigned and needs Secure Boot off.
 
 The installed system gets the same layout from `install-shim` (in the image,
 `system_files/usr/libexec/install-shim`), plus a firmware boot entry for shim, first in the boot
-order. The live system's initramfs isn't signed, nor is the installed system's.
+order. The installed system then starts its signed UKI (kernel, initramfs and command line in one
+file, see the main README). The live system's initramfs isn't signed.
 
 Tested in a VM with Fedora's OVMF that has Microsoft's keys (`OVMF_CODE_4M.secboot` and
 `OVMF_VARS_4M.secboot` from Fedora's `edk2-ovmf`; Arch's OVMF has no keys enrolled, so `just
@@ -88,15 +89,21 @@ login screen.
 
 ## Encryption
 
-A passphrase only (LUKS2), typed at every boot. The initramfs unlocks it as `/dev/mapper/root`
-through `rd.luks.name=<uuid>=root` on the kernel command line. The installer passes that to bootc
-as `--karg` and checks every boot entry has it (older bootc ignored `--karg` on composefs).
+A passphrase only (LUKS2), typed at every boot. The initramfs unlocks it as `/dev/mapper/root`.
+
+- **Image with a UKI** (signed builds): nothing on the kernel command line. A UKI's command line is
+  built in and the same everywhere, and bootc refuses `--karg` for it. systemd-gpt-auto-generator
+  in the initramfs finds the root partition by its type (Linux root x86-64, set by the installer)
+  and unlocks it.
+- **Image without one** (unsigned builds): `rd.luks.name=<uuid>=root` on the kernel command line.
+  The installer passes that to bootc as `--karg` and checks every boot entry has it (older bootc
+  ignored `--karg` on composefs).
+
+The installer tells them apart by looking for `/boot/EFI/Linux/*.efi` in the image.
 
 The image's initramfs is built in the image, so the keyboard layout at the unlock prompt is the
 image's `CONSOLE_KEYMAP`. The live system uses the same layout, so the passphrase is typed the same
-way both times. No TPM unlock: the initramfs has no TPM support, and with only the kernel signed
-(not the initramfs or the command line) a TPM could be made to unlock the disk for anyone who boots
-their own initramfs.
+way both times. No TPM unlock: the initramfs has no TPM support yet.
 
 ## Rules that are easy to break
 

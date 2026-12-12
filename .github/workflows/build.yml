@@ -93,8 +93,11 @@ jobs:
 
       # Split the image into content-based layers (one per pacman package where possible)
       # for smaller updates
+      # Then the signed UKI (just uki, Containerfile.uki), which has to come after rechunking
       - name: Rechunk with Chunkah
         id: rechunk
+        env:
+          MOK_KEY: ${{ secrets.MOK_KEY }}
         run: |
           sudo -E $(command -v just) rechunk \
             ${{ matrix.flavor }} \
