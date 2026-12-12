@@ -14,8 +14,12 @@ default:
 # Build the installer ISO (sudo: mkarchiso needs root and loop devices)
 iso:
     mkdir -p "{{ out }}"
+    # Secure Boot (secureboot.sh): Fedora's shim, from the same Containerfile stage as the image's
+    sudo podman build --target shim --pull=newer --tag localhost/installer-shim \
+        --file "{{ here }}/../Containerfile" "{{ here }}/.."
     sudo podman run --rm --privileged --network host --pull=newer \
         -v "{{ here }}/..:/src:ro" -v "{{ out }}:/out" \
+        --mount type=image,src=localhost/installer-shim,target=/shim-stage \
         -e HOST_UID="$(id -u)" -e GITHUB_ACTIONS="${GITHUB_ACTIONS:-}" quay.io/archlinux/archlinux:latest bash /src/installer/build.sh
 
 # Boot the newest ISO in a VM, with output/target.img as the disk to install to
@@ -47,7 +51,7 @@ _target:
     [[ -f output/target.img ]] || truncate -s 64G output/target.img
     [[ -f output/target-vars.fd ]] || cp {{ ovmf }}/OVMF_VARS.4m.fd output/target-vars.fd
 
-# UEFI without Secure Boot (systemd-boot is unsigned), virtio disk and GPU, user-mode network
+# UEFI without Secure Boot (Arch's OVMF has no Microsoft keys for shim; README: Secure Boot), virtio disk and GPU, user-mode network
 # (reaches the LAN registry through the host), QMP socket for screenshots: output/qmp.sock
 _qemu := "-enable-kvm -machine q35 -cpu host -smp 4 \
     -drive if=pflash,format=raw,readonly=on,file=" + ovmf + "/OVMF_CODE.4m.fd \

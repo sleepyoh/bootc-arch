@@ -21,9 +21,11 @@ installer and the list of flavors, not the images); "Run workflow" makes a fresh
 ISO only lists the images on GitHub, not the home registry.
 
 Write the ISO to a USB stick (`dd if=<iso> of=/dev/sdX bs=4M oflag=direct status=progress`, or
-any image writer) and boot it. UEFI only, Secure Boot off (the installed system's systemd-boot
-is unsigned too). It needs a network connection while installing: wired works by itself, and the
-installer opens `nmtui` for Wi-Fi when there's no connection.
+any image writer) and boot it. UEFI only. Secure Boot can stay on: the first time, shim says
+"Verification failed" and opens MokManager. Pick *Enroll key from disk*, the stick, `MOK.cer`,
+*Continue*, *Yes*, *Reboot*. That key also signs the installed system, so it's needed only once
+per computer (see [Secure Boot](#secure-boot)). It needs a network connection while installing:
+wired works by itself, and the installer opens `nmtui` for Wi-Fi when there's no connection.
 
 The installer doesn't ask for a user, language, keyboard or timezone. The image already has
 those settings from `settings.env`, and on the first boot `first-user.service` asks for a username
@@ -35,14 +37,16 @@ and password on the console.
   partitions the disk (a 2 GiB EFI partition and an ext4 root, the same layout as
   `bootc install to-disk`), optionally puts LUKS2 under the root, downloads the image onto the
   target disk, and runs `bootc install to-filesystem --composefs-backend --bootloader systemd` from
-  inside the image, like `just disk-image` does. Then it writes the hostname into the new system's
-  `/etc`.
+  inside the image, like `just disk-image` does. Then it runs the image's `install-shim`, which
+  puts shim on the EFI partition and makes a firmware boot entry for it, and writes the hostname
+  into the new system's `/etc`.
 - **The live system** is a small Arch Linux built with [archiso](https://wiki.archlinux.org/title/Archiso)
   (`profile/`). tty1 logs in root and starts the installer. When it ends, a shell is left
   (`installer` starts it again). Ctrl+Alt+F2 is a second root shell, and the log is
   `/var/log/installer.log`.
 - **`build.sh`** runs in a privileged Arch container (mkarchiso needs root and loop devices). It
   fills in the profile from `settings.env`, writes the installer's image list and runs mkarchiso.
+  With the Secure Boot key, `secureboot.sh` then repacks the ISO (below).
 
 ## The systems it offers
 
@@ -62,6 +66,26 @@ be reached, before anything is erased. A new flavor needs `just push <flavor>` (
 for the home registry, and an entry in the workflow's `matrix` for GitHub. skopeo, not podman:
 podman's store isn't usable until the target disk is mounted.
 
+## Secure Boot
+
+The stick starts like the installed system: shim (Fedora's, signed by Microsoft) as
+`EFI/BOOT/BOOTx64.EFI`, then systemd-boot as `grubx64.efi` next to it (the name shim starts), then
+the kernel. `secureboot.sh` signs systemd-boot and the kernel with `secureboot/MOK.key` and puts
+them, shim, MokManager (`mmx64.efi`) and the certificate (`MOK.cer`, at the top of the stick) in
+both the EFI partition and the ISO 9660 file system. It repacks the ISO mkarchiso made, with
+xorriso, as the Arch wiki describes (Unified Extensible Firmware Interface/Secure Boot, "ISO
+repacking"). shim comes from the Containerfile's `shim` stage, which the justfile builds and mounts.
+Without `secureboot/MOK.key` the ISO stays unsigned and needs Secure Boot off.
+
+The installed system gets the same layout from `install-shim` (in the image,
+`system_files/usr/libexec/install-shim`), plus a firmware boot entry for shim, first in the boot
+order. The live system's initramfs isn't signed, nor is the installed system's.
+
+Tested in a VM with Fedora's OVMF that has Microsoft's keys (`OVMF_CODE_4M.secboot` and
+`OVMF_VARS_4M.secboot` from Fedora's `edk2-ovmf`; Arch's OVMF has no keys enrolled, so `just
+installer::vm` runs with Secure Boot off): enroll from the stick, install encrypted, boot to the
+login screen.
+
 ## Encryption
 
 A passphrase only (LUKS2), typed at every boot. The initramfs unlocks it as `/dev/mapper/root`
@@ -70,8 +94,9 @@ as `--karg` and checks every boot entry has it (older bootc ignored `--karg` on 
 
 The image's initramfs is built in the image, so the keyboard layout at the unlock prompt is the
 image's `CONSOLE_KEYMAP`. The live system uses the same layout, so the passphrase is typed the same
-way both times. No TPM unlock: the initramfs has no TPM support, and with Secure Boot off a TPM
-could be made to unlock the disk for anyone who boots their own system.
+way both times. No TPM unlock: the initramfs has no TPM support, and with only the kernel signed
+(not the initramfs or the command line) a TPM could be made to unlock the disk for anyone who boots
+their own initramfs.
 
 ## Rules that are easy to break
 

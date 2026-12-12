@@ -5,6 +5,8 @@ set -ouex pipefail
 # zram-generator: compressed swap in RAM (config in system_files/usr/lib/systemd/zram-generator.conf).
 # openssh: in a VM, systemd-ssh-generator serves sshd over vsock (just run-vm, just ssh).
 # sshd.service itself stays disabled, so nothing listens on the network.
+# efibootmgr and mokutil: Secure Boot (finish/03secureboot.sh). install-shim adds the firmware boot
+# entry with efibootmgr; mokutil enrolls the key (mokutil --import) and shows the state (--sb-state).
 
 # Move pacman's state from /var to /usr/lib/sysimage. /var isn't part of the image,
 # so the package database has to live in /usr with the rest of the OS (same as bootcrew).
@@ -47,7 +49,9 @@ pacman -S --noconfirm \
     shadow \
     sudo \
     openssh \
-    zram-generator
+    zram-generator \
+    efibootmgr \
+    mokutil
 
 # Fonts
 pacman -S --noconfirm \

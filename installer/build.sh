@@ -64,6 +64,16 @@ cat "$etc/installer.conf"
 rm -rf /out/work
 mkarchiso -v -w /out/work -o /out "$profile"
 rm -rf /out/work
+
+# Secure Boot: shim in front, systemd-boot and the kernel signed. Only with the signing key, like
+# the image (finish/03secureboot.sh). Fedora's shim is in /shim-stage/shim: the Containerfile's
+# shim stage, mounted by the justfile
+iso=$(ls -t /out/*.iso | head -1)
+if [[ -f /src/secureboot/MOK.key ]]; then
+    bash /src/installer/secureboot.sh "$iso" /shim-stage/shim
+else
+    echo "No secureboot/MOK.key: the ISO is unsigned and needs Secure Boot off"
+fi
 if [[ -n "${HOST_UID:-}" ]]; then
     chown "$HOST_UID:$HOST_UID" /out/*.iso
 fi

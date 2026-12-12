@@ -49,6 +49,15 @@ build flavor=default_flavor tag=default_tag:
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
         secrets=(--secret id=github_token,env=GITHUB_TOKEN)
     fi
+    # The Secure Boot signing key (finish/03secureboot.sh): GitHub Actions passes it as MOK_KEY,
+    # locally it's secureboot/MOK.key (just secureboot-key). Without it the image is unsigned.
+    if [[ -n "${MOK_KEY:-}" ]]; then
+        secrets+=(--secret id=mok_key,env=MOK_KEY)
+    elif [[ -f secureboot/MOK.key ]]; then
+        secrets+=(--secret id=mok_key,src=secureboot/MOK.key)
+    else
+        echo "No secureboot/MOK.key: building an unsigned image (Secure Boot must be off)"
+    fi
     podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" --pull=newer \
         --tag "{{ image(flavor) }}:{{ tag }}" --file Containerfile .
 
@@ -56,6 +65,20 @@ build flavor=default_flavor tag=default_tag:
 [group('Image')]
 build-fresh flavor=default_flavor tag=default_tag:
     BUILDAH_LAYERS=false {{ just_executable() }} build "{{ flavor }}" "{{ tag }}"
+
+# Make the Secure Boot key pair: secureboot/MOK.key (secret, gitignored) and MOK.crt (commit it)
+[group('Image')]
+secureboot-key:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [[ ! -e secureboot/MOK.key ]] || { echo "secureboot/MOK.key already exists" >&2; exit 1; }
+    mkdir -p secureboot
+    # Valid for 100 years: firmware doesn't check the dates, and a new key means enrolling it again
+    openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 36500 \
+        -subj "/CN={{ image_name }} Secure Boot/" -addext "extendedKeyUsage=codeSigning" \
+        -keyout secureboot/MOK.key -out secureboot/MOK.crt
+    chmod 600 secureboot/MOK.key
+    echo "Keep a copy of secureboot/MOK.key somewhere safe, and add it as the MOK_KEY secret on GitHub"
 
 # Split the built image into small layers, so updates download less
 [group('Image')]
@@ -116,7 +139,7 @@ run-vm ram="6G":
         mkdir -p .vm-ssh
         ssh-keygen -q -t ed25519 -N "" -C "{{ image_name }}-vm" -f .vm-ssh/id_ed25519
     fi
-    # Secure Boot off: systemd-boot in the image is unsigned
+    # Secure Boot off: systemd-vmspawn's firmware has no Microsoft keys, so shim couldn't start
     systemd-vmspawn -M {{ image_name }} --console=gui --secure-boot=no --cpus=4 --ram={{ ram }} \
         --network-user-mode --vsock=yes --vsock-cid={{ vm_cid }} --pass-ssh-key=no \
         --set-credential=ssh.ephemeral-authorized_keys-all:"$(cat .vm-ssh/id_ed25519.pub)" \
@@ -149,13 +172,30 @@ _root-image image tag:
 # Install the image to a disk file. The installed system updates from the registry in settings.env.
 [private]
 _install image tag img:
-    sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t \
-        -v /var/lib/containers:/var/lib/containers -v /dev:/dev \
-        -v "$(dirname "$(realpath "{{ img }}")"):/data" \
-        "localhost/{{ image }}:{{ tag }}" \
-        bootc install to-disk --composefs-backend --bootloader systemd --filesystem ext4 --wipe \
-        --via-loopback "/data/$(basename "{{ img }}")" \
-        --target-imgref "{{ registry }}/{{ image }}:latest"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    file="/data/$(basename "{{ img }}")"
+    run() {
+        sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t \
+            -v /var/lib/containers:/var/lib/containers -v /dev:/dev \
+            -v "$(dirname "$(realpath "{{ img }}")"):/data" \
+            "localhost/{{ image }}:{{ tag }}" "$@"
+    }
+    run bootc install to-disk --composefs-backend --bootloader systemd --filesystem ext4 --wipe \
+        --via-loopback "$file" --target-imgref "{{ registry }}/{{ image }}:latest"
+    # shim in front of systemd-boot, for Secure Boot. No firmware boot entry: a new disk starts
+    # its fallback loader, EFI/BOOT/BOOTX64.EFI, which is shim
+    run bash -c '
+        set -euo pipefail
+        loop=$(losetup -fP --show "$1")
+        trap "umount /tmp/esp 2>/dev/null || true; losetup -d $loop" EXIT
+        # The EFI partition, by its type (blkid -p reads it from the disk: no udev in here)
+        for part in "$loop"p*; do
+            [[ "$(blkid -p -s PART_ENTRY_TYPE -o value "$part")" == c12a7328-f81f-11d2-ba4b-00a0c93ec93b ]] && esp=$part
+        done
+        mkdir -p /tmp/esp
+        mount "$esp" /tmp/esp
+        /usr/libexec/install-shim /tmp/esp' _ "$file"
 
 # Check the Justfile's syntax
 [group('GitHub Actions')]

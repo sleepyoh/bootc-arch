@@ -84,6 +84,8 @@ jobs:
           # For the GitHub API calls in the build (latest releases): anonymous ones share a
           # small limit per IP with everyone else on the runner's address
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The Secure Boot signing key (secureboot/MOK.key). Without the secret the image is unsigned
+          MOK_KEY: ${{ secrets.MOK_KEY }}
         run: |
           sudo -E $(command -v just) build \
             ${{ matrix.flavor }} \

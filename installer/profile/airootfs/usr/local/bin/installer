@@ -51,7 +51,7 @@ printf '\n%s installer\n\n' "$IMAGE_NAME"
 
 # --- Checks ---
 [[ -d /sys/firmware/efi ]] ||
-    die "This computer didn't start in UEFI mode. Turn on UEFI, and turn off Secure Boot, in its firmware settings."
+    die "This computer didn't start in UEFI mode. Turn on UEFI in its firmware settings."
 until nm-online -q -t 30; do
     echo "No network connection. For Wi-Fi, pick a network in nmtui, then quit it."
     read -rp "Press Enter to open nmtui (Ctrl+C stops the installer) " _
@@ -209,6 +209,12 @@ podman run --rm --privileged --pid=host --network host --security-opt label=disa
     --mount type=bind,src=/mnt,dst=/target,bind-propagation=rslave \
     "$image" bootc install to-filesystem --composefs-backend --bootloader systemd \
     --target-imgref "$image" --skip-finalize "${kargs[@]}" /target
+# Secure Boot: shim in front of systemd-boot, and a firmware boot entry for shim, first in the
+# boot order (install-shim, from the image). Images from before Secure Boot support don't have it
+podman run --rm --privileged --pid=host --network none --security-opt label=disable \
+    -v /dev:/dev "${efivars[@]}" -v /var/lib/containers:/var/lib/containers \
+    --mount type=bind,src=/mnt,dst=/target,bind-propagation=rslave \
+    "$image" sh -c 'if [ -x /usr/libexec/install-shim ]; then /usr/libexec/install-shim --boot-entry /target/boot/efi; fi'
 
 step "Finishing"
 entries=(/mnt/boot/efi/loader/entries/*.conf /mnt/boot/loader/entries/*.conf)

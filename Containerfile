@@ -1,3 +1,12 @@
+# Secure Boot: shim, the first-stage loader signed by Microsoft, which every PC with Secure Boot
+# on accepts. Arch has none, so take Fedora's (newest release). It starts our systemd-boot, signed
+# with our own key (finish/03secureboot.sh), once that key is enrolled in shim's list (MOK).
+FROM registry.fedoraproject.org/fedora:latest AS shim
+
+RUN dnf -y install --setopt=install_weak_deps=False shim-x64 && \
+    rpm -q shim-x64 && \
+    mkdir /shim && cp /boot/efi/EFI/fedora/shimx64.efi /boot/efi/EFI/fedora/mmx64.efi /shim/
+
 # Build context: makes the scripts, settings.env and system_files/ available to build.sh without
 # copying them into the final image. Only the chosen flavor's folder is included, as /flavor.
 FROM scratch AS ctx
@@ -8,6 +17,8 @@ COPY flavors/${FLAVOR} /flavor
 COPY apps /apps
 COPY finish /finish
 COPY system_files /system_files
+COPY secureboot/MOK.crt /secureboot/
+COPY --from=shim /shim /shim
 
 # bootc isn't in the Arch repos, so build it from upstream git (same as bootcrew).
 # Built without the selinux feature: Arch doesn't use SELinux and has no libselinux package.
@@ -33,10 +44,13 @@ COPY --from=bootc-builder /output /
 ARG FLAVOR
 
 # github_token is optional: the GitHub Actions build passes its token so the GitHub API calls in
-# the scripts don't hit the limit for anonymous requests. A secret never ends up in the image.
+# the scripts don't hit the limit for anonymous requests. mok_key, the Secure Boot signing key
+# (secureboot/MOK.key), is optional too: without it the image is unsigned. A secret never ends
+# up in the image.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     --mount=type=secret,id=github_token \
+    --mount=type=secret,id=mok_key \
     /ctx/build.sh
 
 LABEL containers.bootc 1

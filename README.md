@@ -26,6 +26,7 @@ Still experimental.
    GitHub repos. Keep or drop them in your flavor's `02apps.sh`. drydock, the update app, only
    works with my setup: it reads the registry over plain HTTP (not ghcr.io) and starts builds on my
    build server. Leave it out.
+6. **Secure Boot key**: `just secureboot-key` makes your own (see [Secure Boot](#secure-boot)).
 
 ## Layout
 
@@ -34,7 +35,7 @@ Still experimental.
 | `base/` | Every flavor: pacman setup, kernel and firmware, audio, network, AMD and Intel graphics, CLI tools, then the language, keyboard, console font, timezone and registry from `settings.env` |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos: upstream releases (PCSX2, Mindustry), my own apps built from their git repos, and one AUR package (obs-vkcapture). Only run if a flavor's `02apps.sh` lists them |
-| `finish/` | Always last: services, initramfs, cleanup and the `/var` layout bootc needs |
+| `finish/` | Always last: services, initramfs, Secure Boot (shim and signing), cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are |
 
 Scripts run by number within each folder, so a new numbered script needs no other change.
@@ -63,7 +64,27 @@ your own with `just installer::iso`, and write it to a USB stick. It boots into 
 installer: pick the flavor, the disk and whether to encrypt it, and it downloads and installs the
 image. See [installer/README.md](installer/README.md).
 
-UEFI only, with Secure Boot off: systemd-boot in the image is unsigned.
+UEFI only. Secure Boot can stay on, see below.
+
+### Secure Boot
+
+Fedora's shim, signed by Microsoft, starts systemd-boot, and systemd-boot starts the kernel. The
+build signs both with this repo's own key, whose certificate is `secureboot/MOK.crt`. shim only
+trusts that key once it's enrolled in its list (MOK), once per computer:
+
+- **From the USB stick**: the first time it boots, shim says "Verification failed" and opens
+  MokManager. Pick *Enroll key from disk*, the stick, `MOK.cer`, *Continue*, *Yes*, *Reboot*. The
+  installed system is signed with the same key, so that's all.
+- **A system that was installed with Secure Boot off**: after a `bootc upgrade` to a signed
+  build, `sudo /usr/libexec/install-shim --boot-entry /boot` puts shim on the EFI partition, and
+  `sudo mokutil --import /usr/lib/shim/MOK.der` asks for a one-time password. Restart, choose
+  *Enroll MOK* in MokManager and type it, then turn Secure Boot on in the firmware settings.
+
+Secure Boot checks the kernel and systemd-boot, not the initramfs. No TPM is used.
+
+In a fork, `just secureboot-key` makes your own key pair. Commit `secureboot/MOK.crt`, keep a copy
+of `secureboot/MOK.key` somewhere safe (it's gitignored), and put it in the `MOK_KEY` repository
+secret for the GitHub builds. Without the key, builds are unsigned and need Secure Boot off.
 
 ### First boot
 

@@ -1,0 +1,56 @@
+#!/bin/bash
+# Put shim in front of systemd-boot on the EFI system partition, so the system also starts with
+# Secure Boot on (see finish/03secureboot.sh). bootc installs systemd-boot only; this adds the rest.
+#
+#   install-shim <ESP>               copy shim, MokManager, the signed systemd-boot and the key
+#   install-shim --boot-entry <ESP>  the same, plus a firmware boot entry for shim, first in the
+#                                    boot order (the installer; a disk image has no firmware yet)
+#
+# Everything is in EFI/BOOT: shim is BOOTX64.EFI, the fallback loader every firmware starts, and
+# starts grubx64.efi next to it, which is systemd-boot under shim's fixed name. "bootctl update"
+# (systemd-boot-update.service) keeps every systemd-boot in EFI/BOOT up to date, that copy too,
+# with the signed file from the image, and leaves shim and MokManager alone.
+set -euo pipefail
+
+shim=/usr/lib/shim
+signed=/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed
+
+entry=false
+if [[ "${1:-}" == --boot-entry ]]; then
+    entry=true
+    shift
+fi
+esp=${1:?Usage: install-shim [--boot-entry] <ESP mount point>}
+[[ -d "$esp/EFI" ]] || { echo "install-shim: $esp isn't an EFI system partition" >&2; exit 1; }
+if [[ ! -f "$signed" || ! -f "$shim/MOK.der" ]]; then
+    echo "install-shim: this image isn't signed for Secure Boot, nothing to do"
+    exit 0
+fi
+
+install -Dm644 "$shim/shimx64.efi" "$esp/EFI/BOOT/BOOTX64.EFI"
+install -Dm644 "$signed" "$esp/EFI/BOOT/grubx64.efi"
+install -Dm644 "$shim/mmx64.efi" "$esp/EFI/BOOT/mmx64.efi"
+# The key, for MokManager's "Enroll key from disk" on a PC that doesn't know it yet
+install -Dm644 "$shim/MOK.der" "$esp/MOK.cer"
+echo "install-shim: shim installed on $esp"
+
+$entry || exit 0
+if [[ ! -w /sys/firmware/efi/efivars ]]; then
+    echo "install-shim: no writable UEFI variables, no boot entry (the firmware falls back to shim anyway)"
+    exit 0
+fi
+# -t vfat: on an installed system /boot is also an automount (systemd-1)
+part=$(findmnt -no SOURCE -t vfat --target "$esp")
+disk=/dev/$(lsblk -no PKNAME "$part")
+partnum=$(cat "/sys/class/block/$(basename "$part")/partition")
+# blkid -p reads it from the disk: lsblk needs udev, which a container doesn't have
+partuuid=$(blkid -p -s PART_ENTRY_UUID -o value "$part")
+# Replace entries for shim on this partition from an earlier install (if there are any)
+for num in $(efibootmgr | grep -i "$partuuid" | grep -i 'EFI\\BOOT\\BOOTX64.EFI' |
+    sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p'); do
+    efibootmgr -q --delete-bootnum --bootnum "$num"
+done
+# --create puts it first in the boot order
+efibootmgr -q --create --disk "$disk" --part "$partnum" \
+    --label "$(. /usr/lib/os-release; echo "$NAME")" --loader '\EFI\BOOT\BOOTX64.EFI'
+efibootmgr

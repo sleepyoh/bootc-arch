@@ -9,6 +9,7 @@ on:
       - 'installer/**'
       - 'flavors/**'
       - 'settings.env'
+      - 'secureboot/**'
       - '.github/workflows/iso.yml'
   workflow_dispatch:
 
@@ -32,6 +33,15 @@ jobs:
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
 
+      # The Secure Boot signing key, for installer/secureboot.sh. Without the secret the ISO is unsigned
+      - name: Secure Boot key
+        env:
+          MOK_KEY: ${{ secrets.MOK_KEY }}
+        run: |
+          if [[ -n "$MOK_KEY" ]]; then
+            (umask 077; printf '%s\n' "$MOK_KEY" > secureboot/MOK.key)
+          fi
+
       # build.sh sees GITHUB_ACTIONS=true (the justfile passes it in), so the ISO only lists
       # the images on ghcr.io
       - name: Build ISO
@@ -49,4 +59,4 @@ jobs:
           gh release create installer installer/output/*.iso installer/output/SHA256SUMS \
               --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
               --title "Installer ISO $(date -u +%Y-%m-%d)" \
-              --notes "Write the ISO to a USB stick and boot it. UEFI only, Secure Boot off. The system image is downloaded during the install, so it needs a network connection."
+              --notes "Write the ISO to a USB stick and boot it. UEFI only. Secure Boot can stay on: the first time, shim asks for the key, pick Enroll key from disk, then MOK.cer on the stick. The system image is downloaded during the install, so it needs a network connection."
