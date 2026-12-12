@@ -38,6 +38,7 @@ Still experimental.
 | `finish/` | Always last: services, initramfs, Secure Boot (shim and signing), cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are |
 | `Containerfile.uki` | A second build after rechunking: the signed UKI (see [Secure Boot](#secure-boot)) |
+| `patches/bootc/` | Fixes applied to bootc's source before it's built, until upstream has them (its README lists them) |
 
 Scripts run by number within each folder, so a new numbered script needs no other change.
 Everything is installed at build time: nothing on the running system updates itself.
@@ -80,9 +81,11 @@ computer:
   MokManager. Pick *Enroll key from disk*, the stick, `MOK.cer`, *Continue*, *Yes*, *Reboot*. The
   installed system is signed with the same key, so that's all.
 - **A system that was installed with Secure Boot off**: after a `bootc upgrade` to a signed
-  build, `sudo /usr/libexec/install-shim --boot-entry /boot` puts shim on the EFI partition, and
-  `sudo mokutil --import /usr/lib/shim/MOK.der` asks for a one-time password. Restart, choose
-  *Enroll MOK* in MokManager and type it, then turn Secure Boot on in the firmware settings.
+  build and a restart (so it runs the UKI), run `secureboot-enroll`. It puts shim on the EFI
+  partition and asks for a one-time password. Restart, choose *Enroll MOK* in MokManager and type
+  it, then turn Secure Boot on in the firmware settings. A system installed with an older build
+  (separate kernel and initramfs) moves to the UKI with a normal `bootc upgrade`; that needs the
+  bootc fix in `patches/bootc/`, so it has to run a build with that fix first.
 
 The UKI is made after rechunking (`just uki`, `Containerfile.uki`), because rechunking changes the
 files' modification times, which the digest covers. `just rechunk` runs it at its end. The UKI's

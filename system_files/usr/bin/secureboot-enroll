@@ -1,0 +1,46 @@
+#!/bin/bash
+# One-time Secure Boot setup for a system that was installed with Secure Boot off: puts shim on
+# the EFI partition and queues our key for shim's list (MOK). Then: restart, confirm the key in
+# MokManager, and turn Secure Boot on in the firmware settings. Run it once per computer.
+set -euo pipefail
+
+cert=/usr/lib/shim/MOK.der
+
+die() {
+    echo "secureboot-enroll: $*" >&2
+    exit 1
+}
+
+[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+
+[[ -f "$cert" ]] || die "this image isn't signed for Secure Boot (no $cert)."
+# Only the UKI is signed (see finish/03secureboot.sh). systemd-stub, which starts it, leaves
+# this variable behind; a Type 1 system would no longer start with Secure Boot on.
+[[ -e /sys/firmware/efi/efivars/StubInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f ]] ||
+    die "this system didn't start from a UKI. Run bootc upgrade to a signed image and restart first."
+
+esp=$(bootctl --print-esp-path) || die "EFI partition not found."
+/usr/libexec/install-shim --boot-entry "$esp"
+
+if mokutil --test-key "$cert" 2>&1 | grep -q "already enrolled"; then
+    echo
+    echo "The key is already enrolled. Turn Secure Boot on in the firmware settings, if it isn't yet:"
+    mokutil --sb-state || true
+    exit 0
+fi
+
+echo
+echo "Pick a one-time password. You type it once more after the restart, to confirm the key."
+mokutil --import "$cert"
+
+cat <<'EOF'
+
+Next:
+  1. Restart and watch the screen. A blue screen appears (MokManager) and waits only
+     10 seconds for a key press: if it boots on without one, the request is dropped and
+     you run secureboot-enroll again. After the key press choose
+     "Enroll MOK" -> "Continue" -> "Yes", type the password from above, then "Reboot".
+  2. Start the firmware settings (ThinkPad: F1 at power on) and turn Secure Boot on.
+     The key goes in first, so the computer keeps starting either way.
+Check afterwards with: mokutil --sb-state
+EOF
