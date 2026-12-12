@@ -11,3 +11,5 @@ the patch or update it.
 
 Made in a fork of bootc (`git format-patch -1`). Tested 2026-12-12 in VMs on bootc 1.17.6: Type1 →
 UKI upgrade with and without LUKS, /etc merge, rollback both ways, GC of the old Type1 deployment.
+Then on two real laptops the same day, both with LUKS: a plain `bootc upgrade` from a Type1 build
+with this fix to a signed UKI build, then `secureboot-enroll` and Secure Boot on.

@@ -40,7 +40,8 @@ itself, and the installer opens `nmtui` for Wi-Fi when there's no connection.
 - **The live system** is a small Arch Linux built with [archiso](https://wiki.archlinux.org/title/Archiso)
   (`profile/`). tty1 logs in root and starts the installer. When it ends, a shell is left
   (`installer` starts it again). Ctrl+Alt+F2 is a second root shell, and the log is
-  `/var/log/installer.log`.
+  `/var/log/installer.log`. It boots with `nomodeset`: the console stays on the firmware's
+  framebuffer, so the installer works even when a graphics driver (amdgpu) fails to start.
 - **`build.sh`** runs in a privileged Arch container (mkarchiso needs root and loop devices). It
   fills in the profile from `settings.env`, writes the installer's image list and runs mkarchiso.
   With the Secure Boot key, `secureboot.sh` then repacks the ISO (below).
@@ -87,6 +88,25 @@ Tested in a VM with Fedora's OVMF that has Microsoft's keys (`OVMF_CODE_4M.secbo
 `OVMF_VARS_4M.secboot` from Fedora's `edk2-ovmf`; Arch's OVMF has no keys enrolled, so `just
 installer::vm` runs with Secure Boot off): enroll from the stick, install encrypted and not
 encrypted, boot to the login screen.
+
+## Tested
+
+On real hardware in December 2026, on three computers (two laptops and a desktop), all installed
+with this ISO and encrypted:
+
+- **The laptops** were installed with Secure Boot off, from the home registry, before the images
+  were signed. Since then they have done regular `bootc upgrade`s and `bootc switch` between
+  flavors, still unlocking and booting fine. Both then moved to the signed UKI images with a plain
+  `bootc upgrade` (this needs the bootc fix in `patches/bootc/`), ran `secureboot-enroll`, and now
+  boot with Secure Boot on.
+- **The desktop** was installed from the signed stick with Secure Boot on. It boots sealed: shim,
+  then systemd-boot, then the signed UKI with `verity=require`, unlocking the passphrase on the way.
+
+In VMs: installs from the home registry and from ghcr.io, with and without encryption; the image
+check refusing a tag that isn't there; the Secure Boot setup with Microsoft's keys (above); and the
+bootc fix (Type 1 to UKI upgrade with and without LUKS, `/etc` merge, rollback both ways).
+
+Not tested yet: Wi-Fi (`nmtui`) in the installer, and TPM unlock (not supported).
 
 ## Encryption
 
