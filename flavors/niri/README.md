@@ -1,4 +1,4 @@
-# niri flavor (prototype)
+# niri flavor
 
 [niri](https://github.com/niri-wm/niri), a scrollable-tiling Wayland compositor: windows sit
 in columns on an endless strip that scrolls sideways, and workspaces are stacked vertically.
@@ -35,9 +35,8 @@ mkdir -p ~/.config/niri && cp /etc/niri/config.kdl ~/.config/niri/
 
 Mod is Super (the Windows key). Mod+F1 shows the important ones.
 
-niri matches the key itself, not what Shift makes of it, so on a Swedish keyboard the binds
-with `/`, `=` and `[ ]` can't be pressed. They have Swedish twins: Mod+F1, Mod+Plus, Mod+Å and
-Mod+¨.
+Binds with `/`, `=` and `[ ]` can't be pressed on a Swedish keyboard (niri matches the key, not
+what Shift makes of it), so they have Swedish twins: Mod+F1, Mod+Plus, Mod+Å and Mod+¨.
 
 | Keys | Does |
 |---|---|

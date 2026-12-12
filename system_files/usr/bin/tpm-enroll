@@ -1,0 +1,44 @@
+#!/bin/bash
+# Lets the TPM unlock the encrypted root, so the passphrase isn't asked at every boot. Optional:
+# nothing runs this on its own. The passphrase stays as the fallback.
+#
+# The key is tied to PCR 0 (the firmware) and PCR 7 (the Secure Boot state and keys). It survives
+# image updates, but a firmware update, Secure Boot turned off or changed keys make the TPM refuse,
+# and the passphrase is asked again: run tpm-enroll again afterwards. It replaces the old TPM key.
+#   tpm-enroll           enroll (or re-enroll) the TPM
+#   tpm-enroll --remove  remove the TPM key, back to the passphrase only
+set -euo pipefail
+
+die() {
+    echo "tpm-enroll: $*" >&2
+    exit 1
+}
+
+[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+
+# The LUKS partition under the root filesystem (/sysroot is the real ext4 root on composefs)
+src=$(findmnt -no SOURCE /sysroot) || die "/sysroot isn't mounted: not a bootc system?"
+dev=$(cryptsetup status "$(basename "$src")" 2>/dev/null | awk '$1 == "device:" { print $2 }' || true)
+[[ -n "$dev" ]] || die "the root isn't encrypted, nothing to unlock."
+
+if [[ "${1:-}" == --remove ]]; then
+    systemd-cryptenroll --wipe-slot=tpm2 "$dev"
+    echo "TPM key removed: the passphrase is asked at every boot again."
+    exit 0
+fi
+
+[[ "$(systemd-analyze has-tpm2 2>/dev/null | head -1)" == yes ]] ||
+    die "no usable TPM 2.0 found (check the firmware settings)."
+# Without Secure Boot, PCR 7 says so, and anything could have started before the unlock
+mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled" ||
+    die "Secure Boot is off. Turn it on first (secureboot-enroll), then run this."
+
+echo "Enrolling the TPM for $dev (PCR 0+7). Type the disk passphrase when asked."
+# --wipe-slot=tpm2 drops an older TPM key after the new one is in, so this can be run again
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+7 "$dev"
+
+cat <<'EOF'
+
+Done. From the next boot the TPM unlocks the disk. If the passphrase is asked again some day
+(firmware update, Secure Boot keys changed), type it and run tpm-enroll again.
+EOF
