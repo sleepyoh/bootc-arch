@@ -7,6 +7,9 @@ set -ouex pipefail
 # sshd.service itself stays disabled, so nothing listens on the network.
 # efibootmgr and mokutil: Secure Boot (finish/03secureboot.sh). install-shim adds the firmware boot
 # entry with efibootmgr; mokutil enrolls the key (mokutil --import) and shows the state (--sb-state).
+# tpm2-tss and tpm2-tools: unlocking the disk with the TPM (systemd-cryptenroll --tpm2-device).
+# dracut only adds its tpm2-tss module (TPM libraries and cryptsetup's TPM token plugin in the
+# initramfs) when tpm2-tools' `tpm2` binary is there; without it the initramfs can't use the TPM.
 
 # Move pacman's state from /var to /usr/lib/sysimage. /var isn't part of the image,
 # so the package database has to live in /usr with the rest of the OS (same as bootcrew).
@@ -51,7 +54,9 @@ pacman -S --noconfirm \
     openssh \
     zram-generator \
     efibootmgr \
-    mokutil
+    mokutil \
+    tpm2-tss \
+    tpm2-tools
 
 # Fonts
 pacman -S --noconfirm \

@@ -5,9 +5,10 @@ set -ouex pipefail
 printf "systemdsystemconfdir=/etc/systemd/system\nsystemdsystemunitdir=/usr/lib/systemd/system\n" \
     > /usr/lib/dracut/dracut.conf.d/30-bootc-arch-bootc-module.conf
 
-# Generic initramfs with the ostree and bootc modules, and our wait-for-passphrase
-# (system_files/usr/lib/dracut/modules.d: no time limit at the disk passphrase prompt)
-printf 'reproducible=yes\nhostonly=no\ncompress=zstd\nadd_dracutmodules+=" ostree bootc wait-for-passphrase "\n' \
+# Generic initramfs with the ostree and bootc modules, our wait-for-passphrase
+# (system_files/usr/lib/dracut/modules.d: no time limit at the disk passphrase prompt), and
+# tpm2-tss for TPM unlock (named here so the build fails if base/01base.sh loses tpm2-tools)
+printf 'reproducible=yes\nhostonly=no\ncompress=zstd\nadd_dracutmodules+=" ostree bootc wait-for-passphrase tpm2-tss "\n' \
     > /usr/lib/dracut/dracut.conf.d/30-bootc-arch-bootc-container-build.conf
 
 # VM testing: include the vsock driver, so /dev/vsock exists before systemd-ssh-generator
