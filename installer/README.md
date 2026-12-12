@@ -70,9 +70,13 @@ podman's store isn't usable until the target disk is mounted.
 
 The stick starts like the installed system: shim (Fedora's, signed by Microsoft) as
 `EFI/BOOT/BOOTx64.EFI`, then systemd-boot as `grubx64.efi` next to it (the name shim starts), then
-the kernel. `secureboot.sh` signs systemd-boot and the kernel with `secureboot/MOK.key` and puts
-them, shim, MokManager (`mmx64.efi`) and the certificate (`MOK.cer`, at the top of the stick) in
-both the EFI partition and the ISO 9660 file system. It repacks the ISO mkarchiso made, with
+a UKI: the live system's kernel, initramfs and command line in one file, `arch/boot/x86_64/installer.efi`.
+`secureboot.sh` builds the UKI with ukify (in place of the separate kernel and initramfs), signs it
+and systemd-boot with `secureboot/MOK.key`, and puts them, shim, MokManager (`mmx64.efi`) and the
+certificate (`MOK.cer`, at the top of the stick) in both the EFI partition and the ISO 9660 file
+system. The kernel is not signed on its own (see `finish/03secureboot.sh` for why). The command line
+is fixed in the UKI, so the separate serial-console entry is folded into the one boot entry: it
+writes to the screen and the serial port. It repacks the ISO mkarchiso made, with
 xorriso, as the Arch wiki describes (Unified Extensible Firmware Interface/Secure Boot, "ISO
 repacking"). shim comes from the Containerfile's `shim` stage, which the justfile builds and mounts.
 Without `secureboot/MOK.key` the ISO stays unsigned and needs Secure Boot off.
@@ -80,12 +84,12 @@ Without `secureboot/MOK.key` the ISO stays unsigned and needs Secure Boot off.
 The installed system gets the same layout from `install-shim` (in the image,
 `system_files/usr/libexec/install-shim`), plus a firmware boot entry for shim, first in the boot
 order. The installed system then starts its signed UKI (kernel, initramfs and command line in one
-file, see the main README). The live system's initramfs isn't signed.
+file, see the main README).
 
 Tested in a VM with Fedora's OVMF that has Microsoft's keys (`OVMF_CODE_4M.secboot` and
 `OVMF_VARS_4M.secboot` from Fedora's `edk2-ovmf`; Arch's OVMF has no keys enrolled, so `just
-installer::vm` runs with Secure Boot off): enroll from the stick, install encrypted, boot to the
-login screen.
+installer::vm` runs with Secure Boot off): enroll from the stick, install encrypted and not
+encrypted, boot to the login screen.
 
 ## Encryption
 
