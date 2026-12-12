@@ -3,6 +3,10 @@
 # one finds it through the root's disk, so it can't with an encrypted root: it looks for a partition
 # table on the unlocked mapping, not on the disk. This takes the partition systemd-boot started from
 # (LoaderDevicePartUUID) instead, encrypted or not. Our units win over gpt-auto's (later dir).
+# Without /boot, `bootctl` can't find the EFI partition: secureboot-enroll fails, and
+# systemd-boot-update.service quietly stops keeping systemd-boot on it current.
+# Not udev's /dev/disk/by-designator/esp link: that device stayed "tentative" and the mount waited
+# for it. Found on the encrypted laptops, 2026-12.
 set -eu
 dir=$1
 [ -e /etc/initrd-release ] && exit 0

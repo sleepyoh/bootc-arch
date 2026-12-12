@@ -45,6 +45,18 @@ Still experimental.
 | `Containerfile.uki` | A second build after rechunking: the signed UKI (see [Secure Boot](#secure-boot)) |
 | `patches/bootc/` | Fixes applied to bootc's source before it's built, until upstream has them (its README lists them) |
 
+The files in `system_files/` each explain themselves at the top. The ones that matter most:
+
+| File | Why it's there |
+|---|---|
+| `usr/libexec/first-user` (+ `first-user.service`) | Asks for a username and password on the console at first boot, before the login screen |
+| `usr/lib/systemd/system-generators/esp-automount` | Mounts the EFI partition at `/boot` when the root is encrypted (systemd's own doesn't), so `bootctl` and `secureboot-enroll` work |
+| `usr/lib/dracut/modules.d/99wait-for-passphrase/` | The initramfs waits at the disk passphrase prompt as long as it takes, instead of failing after 90 s |
+| `usr/lib/bootc/kargs.d/10-rw.toml` | `rw` on the kernel command line, the only option a UKI's command line needs here |
+| `usr/libexec/install-shim`, `usr/bin/secureboot-enroll` | Put shim on the EFI partition, and enroll the key on a machine installed with Secure Boot off |
+| `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot, also after `bootc upgrade` |
+| `etc/tmpfiles.d/` | Stop systemd from trying to create `/home`, `/srv`, `/root` as folders: here they're links into `/var` |
+
 Scripts run by number within each folder, so a new numbered script needs no other change.
 Everything is installed at build time: nothing on the running system updates itself.
 
