@@ -20,15 +20,19 @@ FROM ${IMAGE} AS uki
 RUN --mount=type=tmpfs,dst=/tmp \
     mkdir -p /usr/lib/sysimage/cache/pacman/pkg && \
     pacman -S --noconfirm --needed systemd-ukify sbsigntools
+# /var/tmp on disk, not a tmpfs: computing the digest copies the whole image (~11 GB) into a
+# temporary composefs repository there, more than the RAM of GitHub's runners or the build server.
+# A cache mount is never part of the image; it's emptied again at the end of the step.
 RUN --mount=type=bind,from=split,target=/target \
     --mount=type=bind,source=secureboot/MOK.crt,target=/run/MOK.crt \
     --mount=type=secret,id=mok_key,required=true \
     --mount=type=tmpfs,dst=/tmp \
-    --mount=type=tmpfs,dst=/var/tmp \
+    --mount=type=cache,id=uki-var-tmp,dst=/var/tmp \
     kver=$(ls /usr/lib/modules) && mkdir /out && \
-    bootc container ukify --rootfs /target --kernel-dir "/usr/lib/modules/$kver" -- \
+    { bootc container ukify --rootfs /target --kernel-dir "/usr/lib/modules/$kver" -- \
         --output "/out/$kver.efi" --signtool sbsign \
-        --secureboot-private-key /run/secrets/mok_key --secureboot-certificate /run/MOK.crt && \
+        --secureboot-private-key /run/secrets/mok_key --secureboot-certificate /run/MOK.crt; \
+      status=$?; rm -rf /var/tmp/* /var/tmp/.[!.]*; [ $status -eq 0 ]; } && \
     sbverify --cert /run/MOK.crt "/out/$kver.efi"
 
 FROM split

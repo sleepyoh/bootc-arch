@@ -1,0 +1,37 @@
+#!/bin/sh
+# Mounts the EFI system partition at /boot (automount), like systemd's gpt-auto generator does. That
+# one finds it through the root's disk, so it can't with an encrypted root: it looks for a partition
+# table on the unlocked mapping, not on the disk. This takes the partition systemd-boot started from
+# (LoaderDevicePartUUID) instead, encrypted or not. Our units win over gpt-auto's (later dir).
+set -eu
+dir=$1
+[ -e /etc/initrd-release ] && exit 0
+var=/sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
+[ -r "$var" ] || exit 0
+# 4 bytes of attributes, then the UUID in UTF-16
+uuid=$(tail -c +5 "$var" | tr -d '\0' | tr 'A-F' 'a-f')
+[ -n "$uuid" ] || exit 0
+
+cat > "$dir/boot.mount" <<UNIT
+[Unit]
+Description=EFI System Partition
+Documentation=file:/usr/lib/systemd/system-generators/esp-automount
+
+[Mount]
+What=/dev/disk/by-partuuid/$uuid
+Where=/boot
+Type=vfat
+Options=umask=0077,noauto
+UNIT
+
+cat > "$dir/boot.automount" <<UNIT
+[Unit]
+Description=EFI System Partition Automount
+
+[Automount]
+Where=/boot
+TimeoutIdleSec=2min
+UNIT
+
+mkdir -p "$dir/local-fs.target.wants"
+ln -sf ../boot.automount "$dir/local-fs.target.wants/boot.automount"
