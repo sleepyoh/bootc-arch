@@ -27,6 +27,7 @@ if [[ ! -f "$signed" || ! -f "$shim/MOK.der" ]]; then
     exit 0
 fi
 
+# FAT ignores case: this is the same file as BOOTx64.EFI (mkarchiso's spelling, in secureboot.sh)
 install -Dm644 "$shim/shimx64.efi" "$esp/EFI/BOOT/BOOTX64.EFI"
 install -Dm644 "$signed" "$esp/EFI/BOOT/grubx64.efi"
 install -Dm644 "$shim/mmx64.efi" "$esp/EFI/BOOT/mmx64.efi"

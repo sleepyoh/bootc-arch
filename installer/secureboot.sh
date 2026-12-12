@@ -31,7 +31,9 @@ pacman -S --noconfirm --needed sbsigntools systemd-ukify libisoburn mtools
 
 work=$(mktemp -d)
 cd "$work"
-# gpt_part2_efi.img is the EFI partition (FAT); the El Torito catalog points at the same partition
+# gpt_part2_efi.img is the EFI partition (FAT); the El Torito catalog points at the same partition.
+# BOOTx64.EFI with a small x: mkarchiso's spelling, and the ISO's own file system cares about case.
+# install-shim writes BOOTX64.EFI: on FAT, where firmware looks, both are the same file.
 osirrox -indev "$iso" -extract_boot_images ./ \
     -extract /EFI/BOOT/BOOTx64.EFI systemd-boot.efi \
     -extract "/$boot/vmlinuz-linux" vmlinuz \
