@@ -125,6 +125,20 @@ cosign verify --key cosign.pub ghcr.io/sleepyoh/bootc-arch-kde:latest
    the installer trust only the key in `cosign.pub`, so with mine left in place your systems would
    refuse your own updates.
 
+### Which keys you need
+
+None, to build and try an image. The keys add signing, and each step checks for its key and says
+what it skipped:
+
+| Key (GitHub secret) | Without it |
+|---|---|
+| `secureboot/MOK.key` (`MOK_KEY`) | The image builds unsigned: no shim, no UKI, the kernel and initramfs stay separate files. It installs and runs normally with Secure Boot off |
+| `secureboot/installer.key` (`INSTALLER_KEY`) | The ISO builds unsigned and boots with Secure Boot off |
+| `cosign.key` (`SIGNING_SECRET`) | `just push` pushes the image unsigned. But every image still has the rule that updates must be signed with the key in `cosign.pub`, and so has the installer. With my `cosign.pub` left in place, your installed systems and your installer refuse your unsigned images: make your own pair (step 7) before you install anything |
+
+So a fork can start with just `settings.env` and `just build`, add `MOK.key` for Secure Boot, and
+must have its own cosign pair before its images go on real machines.
+
 ## Build and test in a VM
 
 Needs `just` and `podman`. The disk image steps use `sudo`.
