@@ -22,7 +22,7 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | CPU turbo | Off at every boot (cooler and quieter, enough for browsing); the bar's button turns it on until the next boot |
 | Terminal | alacritty, running fish (the login shell stays bash) |
 | Bluetooth | blueman (tray icon and manager) |
-| Apps | Firefox, Nautilus (with SMB shares), File Roller, Loupe, Drawing, Papers, Text Editor, Calculator, Mission Center, pavucontrol, GNOME Boxes, VLC, Steam, Telegram, Code, OBS Studio with obs-vkcapture, Remmina, PCSX2, Stresser, blacksail, drydock |
+| Apps | Firefox, Nautilus (with SMB shares), File Roller, Loupe, Drawing, Papers, Text Editor, Calculator, Mission Center, pavucontrol, virt-manager, VLC, Steam, Telegram, Code, OBS Studio with obs-vkcapture, Remmina, PCSX2, Stresser, blacksail, drydock |
 
 The config is system-wide, in `files/` (copied by `03config.sh`). To try changes on a running
 system, copy a file to your home and edit it there: niri reloads its config as soon as it's saved.

@@ -17,7 +17,6 @@ pacman -S --noconfirm \
     gnome-calculator \
     mission-center \
     pavucontrol \
-    gnome-boxes \
     vlc \
     vlc-plugins-all \
     steam \
@@ -25,6 +24,19 @@ pacman -S --noconfirm \
     code \
     obs-studio \
     remmina
+
+# virt-manager for VMs, with QEMU and UEFI firmware (it doesn't pull them in itself).
+# dnsmasq runs the default NAT network, swtpm gives VMs a TPM.
+# libvirt's daemons start on demand from their sockets (the -ro and -admin sockets come along).
+pacman -S --noconfirm \
+    virt-manager \
+    qemu-desktop \
+    edk2-ovmf \
+    dnsmasq \
+    swtpm
+systemctl enable virtqemud.socket virtnetworkd.socket virtstoraged.socket
+# Start the default NAT network along with libvirt (same as virsh net-autostart default)
+ln -s ../default.xml /etc/libvirt/qemu/networks/autostart/default.xml
 
 # Needed by my own apps, below
 # blacksail and drydock. Also brings the Qt that Stresser is built with:
