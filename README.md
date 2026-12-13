@@ -36,8 +36,9 @@ it means your computer trusts whatever that key signs: in a fork, use your own k
 ([Make it yours](#make-it-yours)).
 
 - **From the USB stick**: on its first boot shim says "Verification failed" and opens MokManager.
-  Pick *Enroll key from disk*, the stick, `MOK.cer`, *Continue*, *Yes*, *Reboot*. The installed
-  system is signed with the same key, so that's all.
+  Pick *Enroll key from disk*, the stick, `installer.cer`, *Continue*, *Yes*, then *Enroll key from
+  disk* again for `MOK.cer`, and *Reboot*. The stick has its own key, `installer.cer`; `MOK.cer` is
+  the installed system's ([Encryption](#encryption) says why they differ).
 - **On a system installed with Secure Boot off**: `bootc upgrade` to a signed build and restart,
   then run `secureboot-enroll`. It asks for a one-time password. Restart, choose *Enroll MOK* in
   MokManager and type it, then turn Secure Boot on in the firmware settings. (Installs older than
@@ -55,7 +56,9 @@ state and keys (PCR 7) are unchanged. After a firmware update or a Secure Boot c
 passphrase is asked again; type it and run `tpm-enroll` again. `tpm-enroll --remove` undoes it,
 and the passphrase always stays as the fallback. Know the limit: it doesn't pin one particular
 build, so any image signed with the same key, older ones too, unlocks the disk (the login is still
-needed after that). Whether you use it is your call.
+needed after that). Whether you use it is your call. The installer stick is signed with a key of
+its own for this reason: it logs in root by itself, and with the system's key it would measure the
+same Secure Boot state, so from its shell the TPM would unlock the disk.
 
 ### First boot
 
@@ -101,7 +104,9 @@ cosign verify --key cosign.pub ghcr.io/sleepyoh/bootc-arch-kde:latest
    keep a copy of `secureboot/MOK.key` somewhere safe (it's gitignored), and put it in the
    `MOK_KEY` repository secret for the GitHub builds. Without it, builds are unsigned. If the key is
    ever lost or replaced, every computer has to enroll the new one, and `tpm-enroll` has to be run
-   again.
+   again. The installer stick needs a second pair: `just installer::key` makes
+   `secureboot/installer.key` (secret `INSTALLER_KEY`) and `installer.crt`. Never sign anything that
+   gives a shell before login (the stick, a debug UKI) with `MOK.key`.
 7. **Image signing**: `cosign generate-key-pair` (no password), commit your `cosign.pub` and put
    the private key in the `SIGNING_SECRET` repository secret. Keep `cosign.key` in the repo folder
    (it's gitignored) wherever you run `just push`. Do this before your first build: images and
@@ -144,7 +149,7 @@ just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today'
 | `system_files/` | Files copied into the image as they are (below) |
 | `Containerfile.uki` | A second build after rechunking: the signed UKI ([how it's sealed](#how-its-sealed)) |
 | `patches/bootc/` | Fixes applied to bootc's source before it's built, until upstream has them (its README lists them) |
-| `secureboot/` | The Secure Boot certificate (`MOK.crt`); the private key stays out of git |
+| `secureboot/` | The Secure Boot certificates, the system's (`MOK.crt`) and the installer stick's (`installer.crt`); the private keys stay out of git |
 | `installer/` | The installer ISO ([its README](installer/README.md)) |
 | `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |
 

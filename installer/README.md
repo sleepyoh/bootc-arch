@@ -24,7 +24,7 @@ release, with its `SHA256SUMS`.
 
 Write the ISO to a USB stick (`dd if=<iso> of=/dev/sdX bs=4M oflag=direct status=progress`, or
 any image writer) and boot it. UEFI only. A signed stick works with Secure Boot on: the first boot
-enrolls the key from the stick, once per computer (steps in the main README's
+enrolls the keys from the stick, once per computer (steps in the main README's
 [Secure Boot](../README.md#secure-boot)). The install needs a network connection: wired works by
 itself, and the installer opens `nmtui` for Wi-Fi when there's no connection.
 
@@ -87,12 +87,20 @@ command line in one signed UKI, `arch/boot/x86_64/installer.efi`.
 
 `secureboot.sh` repacks the ISO mkarchiso made, with xorriso, as the Arch wiki describes (Unified
 Extensible Firmware Interface/Secure Boot, "ISO repacking"). It builds the UKI with ukify, signs it
-and systemd-boot with `secureboot/MOK.key`, and puts them, shim, MokManager (`mmx64.efi`) and the
-certificate (`MOK.cer`, at the top of the stick) in both the EFI partition and the ISO 9660 file
-system. shim comes from the Containerfile's `shim` stage, which the justfile builds and mounts. The
+and systemd-boot with the stick's own key, `secureboot/installer.key` (`just installer::key` makes
+it), and puts them, shim, MokManager (`mmx64.efi`) and two certificates at the top of the stick
+(`installer.cer` to start it, `MOK.cer` for the installed system) in both the EFI partition and
+the ISO 9660 file system. shim comes from the Containerfile's `shim` stage, which the justfile builds and mounts. The
 UKI's command line is fixed, so the separate serial-console entry is folded into the one boot entry:
-it writes to the screen and the serial port. Without `secureboot/MOK.key` the ISO stays unsigned and
-needs Secure Boot off.
+it writes to the screen and the serial port. Without `secureboot/installer.key` the ISO stays
+unsigned and needs Secure Boot off.
+
+Why not the system's key: the stick logs in root by itself, and PCR 7 records which certificate
+approved the boot, not what booted. Signed with `MOK.key` it measured the same PCR 0 and 7 as the
+installed system, and from its root shell the TPM unlocked a disk enrolled with `tpm-enroll`
+(VM test: `systemd-pcrextend --pcr=0 os-separator`, the same for 7, then `systemd-cryptsetup
+attach … tpm2-device=auto`). With its own certificate, PCR 7 differs. Sticks built before this
+change are still signed with `MOK.key`: don't keep them.
 
 ## Tested
 
@@ -104,7 +112,9 @@ needs Secure Boot off.
   check refusing a tag that isn't there; Secure Boot with Fedora's OVMF, which has Microsoft's keys
   (`edk2-ovmf`'s `OVMF_CODE_4M.secboot`; Arch's OVMF has none, so `just installer::vm` runs with
   Secure Boot off): enrolling from the stick, encrypted and plain installs; TPM unlock with
-  `tpm-enroll` (unlocks with Secure Boot on, asks for the passphrase with it off).
+  `tpm-enroll` (unlocks with Secure Boot on, asks for the passphrase with it off); the stick's own
+  key: with `installer.cer` enrolled too, the installed system still unlocks by itself, and from the
+  stick's root shell the TPM refuses, even after replaying the os-separator into PCR 0 and 7.
 
 Not tested yet: Wi-Fi (`nmtui`) in the installer.
 
