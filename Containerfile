@@ -28,11 +28,6 @@ FROM quay.io/archlinux/archlinux:latest AS bootc-builder
 
 RUN pacman -Syu --noconfirm make git rust go-md2man ostree glibc pkgconf
 
-# Our fixes on top of the release, until upstream has them (patches/bootc/README.md; none right
-# now). If a new release no longer takes a patch, the build stops here: check whether upstream has
-# fixed it.
-COPY patches/bootc /patches
-
 # Built on disk, not in a tmpfs /tmp: the build is several GB, more than half the build
 # server's RAM (the linker died with a bus error). This stage is thrown away anyway.
 # The newest release (vX.Y.Z tag), not main: released code, and the version it reports is exact.
@@ -40,10 +35,6 @@ RUN tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/bootc
         grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+$' | head -1) && \
     echo "bootc $tag" && \
     git clone --depth 1 --branch "$tag" https://github.com/bootc-dev/bootc.git /build/bootc && \
-    for patch in /patches/*.patch; do \
-        [ -e "$patch" ] || continue; \
-        echo "Applying $patch" && git -C /build/bootc apply "$patch" || exit 1; \
-    done && \
     make -C /build/bootc bin install install-ostree-hooks DESTDIR=/output \
         CARGO_OPTIONS="--no-default-features --features install-to-disk"
 

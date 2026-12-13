@@ -105,9 +105,8 @@ change are still signed with `MOK.key`: don't keep them.
 ## Tested
 
 - **Real hardware** (three computers, all encrypted): installs from this ISO, with Secure Boot off
-  and from the signed stick with it on; `bootc upgrade` and `bootc switch` between flavors; the
-  move from unsigned to signed images (`bootc upgrade` with a bootc patch since dropped, then
-  `secureboot-enroll`; without the patch that move needs a reinstall).
+  and from the signed stick with it on; `bootc upgrade` and `bootc switch` between flavors;
+  `secureboot-enroll` on a signed install made with Secure Boot off.
 - **VMs**: installs from your registry and from ghcr.io, with and without encryption; the image
   check refusing a tag that isn't there; Secure Boot with Fedora's OVMF, which has Microsoft's keys
   (`edk2-ovmf`'s `OVMF_CODE_4M.secboot`; Arch's OVMF has none, so `just installer::vm` runs with

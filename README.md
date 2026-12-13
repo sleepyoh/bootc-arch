@@ -47,8 +47,7 @@ Unsigned builds (a fork without a key) need Secure Boot off. They have no UKI: t
 kernel and initramfs from Type 1 boot entries. bootc can't move an installed system between the two
 kinds: a `bootc upgrade` or `bootc switch` from an unsigned to a signed build (or back) stops with
 "Conflicting boot types" and leaves bootc stuck until the boot entries are fixed by hand. To go from
-unsigned to signed, reinstall. (This repo used to carry a bootc patch that allowed the move:
-[patches/bootc/README.md](patches/bootc/README.md).)
+unsigned to signed, reinstall.
 
 ### Encryption
 
@@ -171,14 +170,13 @@ just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today'
 | Path | What it does |
 |---|---|
 | `settings.env` | Your values: image name, registry, language, keyboard, timezone |
-| `Containerfile` | Builds bootc (with `patches/bootc/`), then the image: runs the scripts below |
+| `Containerfile` | Builds bootc from its newest release, then the image: runs the scripts below |
 | `base/` | Every flavor: pacman setup, kernel and firmware, audio, network, AMD and Intel graphics, CLI tools, then the language, keyboard, console font, timezone and registry from `settings.env`, and the rule that updates must be signed |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos: upstream releases (PCSX2, Mindustry), my own apps built from their git repos, and one AUR package (obs-vkcapture). Only run if a flavor's `02apps.sh` lists them |
 | `finish/` | Always last: services, initramfs, Secure Boot (shim and signing), cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are (below) |
 | `Containerfile.uki` | A second build after rechunking: the signed UKI ([how it's sealed](#how-its-sealed)) |
-| `patches/bootc/` | Fixes applied to bootc's source before it's built, until upstream has them (none right now; its README lists them) |
 | `secureboot/` | The Secure Boot certificates, the system's (`MOK.crt`) and the installer stick's (`installer.crt`); the private keys stay out of git |
 | `installer/` | The installer ISO ([its README](installer/README.md)) |
 | `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |
