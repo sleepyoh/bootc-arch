@@ -57,7 +57,9 @@ rm -f /usr/share/applications/btop.desktop \
       /usr/share/applications/htop.desktop
 # nvtop: terminal GPU monitor, needed by mission-center for its GPU page
 rm -f /usr/share/applications/nvtop.desktop
-# Avahi's Zeroconf, SSH and VNC server browsers (avahi-gtk, needed by remmina)
+# Avahi's Zeroconf, SSH and VNC server browsers. They're in avahi-gtk, which only
+# remmina pulls in; avahi itself (from libcups, pipewire-pulse, ostree) has no menu
+# entries. Flavors without remmina don't have these files, and rm -f skips them.
 rm -f /usr/share/applications/avahi-discover.desktop \
       /usr/share/applications/bssh.desktop \
       /usr/share/applications/bvnc.desktop

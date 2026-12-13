@@ -21,11 +21,11 @@ pacman -S --noconfirm \
 # Login screen
 systemctl enable gdm.service
 
-# Bluetooth, for machines that have it. GNOME's Bluetooth panel is built in.
-#pacman -S --noconfirm \
-#    bluez \
-#    bluez-utils
-#systemctl enable bluetooth.service
+# Bluetooth. GNOME's Bluetooth panel is built in.
+pacman -S --noconfirm \
+    bluez \
+    bluez-utils
+systemctl enable bluetooth.service
 
 # GNOME applications. Papers is the document viewer: Sushi (file previews) needs it anyway.
 pacman -S --noconfirm \
