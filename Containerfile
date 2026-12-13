@@ -18,6 +18,8 @@ COPY apps /apps
 COPY finish /finish
 COPY system_files /system_files
 COPY secureboot/MOK.crt /secureboot/
+# The public key installed systems check updates against (base/04settings.sh)
+COPY cosign.pub /
 COPY --from=shim /shim /shim
 
 # bootc isn't in the Arch repos, so build it from upstream git (same as bootcrew).
@@ -50,6 +52,8 @@ COPY --from=bootc-builder /output /
 
 # The flavor's name, for the scripts (the image's name in os-release)
 ARG FLAVOR
+# Every flavor's name, for the signature policy (base/04settings.sh)
+ARG FLAVORS
 
 # github_token is optional: the GitHub Actions build passes its token so the GitHub API calls in
 # the scripts don't hit the limit for anonymous requests. mok_key, the Secure Boot signing key

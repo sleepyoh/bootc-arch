@@ -68,6 +68,12 @@ installer. `sudo bootc upgrade` pulls the next build and boots it on the next re
 tag (`YYYYMMDD`) lets you pin an older build with `bootc switch`; it then gets no updates until
 you switch back to `latest`.
 
+Updates must be signed. podman and bootc only accept this project's images when they're signed
+with the key in `cosign.pub`: every image in the home registry (`REGISTRY`), and the flavors'
+repositories on ghcr.io. An unsigned or tampered image is refused before anything is downloaded.
+Other images and registries are accepted as before. The rules are in
+`/etc/containers/policy.json`; editing it there unblocks a machine if the key is ever replaced.
+
 ## Prebuilt images
 
 `.github/workflows/build.yml` builds every flavor daily (the list is in its `matrix`), pushes them
@@ -95,7 +101,9 @@ cosign verify --key cosign.pub ghcr.io/sleepyoh/bootc-arch-kde:latest
    ever lost or replaced, every computer has to enroll the new one, and `tpm-enroll` has to be run
    again.
 7. **Image signing**: `cosign generate-key-pair` (no password), commit your `cosign.pub` and put
-   the private key in the `SIGNING_SECRET` repository secret.
+   the private key in the `SIGNING_SECRET` repository secret. Keep `cosign.key` in the repo folder
+   (it's gitignored) wherever you run `just push`. Do this before your first build: images trust
+   only the key in `cosign.pub`, so with mine left in place your systems would refuse your own updates.
 
 ## Build and test in a VM
 
@@ -117,7 +125,7 @@ To publish your own builds, set `REGISTRY` (and `REGISTRY_INSECURE` for a plain-
 ```shell
 just build <flavor>
 just rechunk <flavor>    # small layers, so updates download less; then the signed UKI
-just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today's date (YYYYMMDD)
+just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today's date (YYYYMMDD), signed with cosign.key
 ```
 
 ## Layout

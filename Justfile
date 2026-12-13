@@ -58,7 +58,10 @@ build flavor=default_flavor tag=default_tag:
     else
         echo "No secureboot/MOK.key: building an unsigned image (Secure Boot must be off)"
     fi
-    podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" --pull=newer \
+    # Every flavor's name, for the signature policy (base/04settings.sh): the build only sees its own folder
+    flavors=$(ls flavors | grep -vx template | tr '\n' ' ')
+    podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" \
+        --build-arg "FLAVORS=$flavors" --pull=newer \
         --tag "{{ image(flavor) }}:{{ tag }}" --file Containerfile .
 
 # Build without the cache, to get the newest packages and apps
@@ -137,16 +140,37 @@ uki flavor=default_flavor tag=default_tag:
     podman build "${secrets[@]}" --pull=never --build-arg IMAGE="$image" \
         --tag "$image" --file Containerfile.uki .
 
-# Push the built image to the local registry, as latest and today's date
+# Push the built image to the local registry, as latest and today's date, and sign it with
+# cosign.key. Installed systems only take signed images (base/04settings.sh).
 [group('Image')]
 push flavor=default_flavor tag=default_tag:
     #!/usr/bin/env bash
     set -euo pipefail
+    repo="{{ registry }}/{{ image(flavor) }}"
+    digestfile=$(mktemp)
     # bootc's composefs backend can only pull the OCI format
     for push_tag in latest "$(date +%Y%m%d)"; do
         podman push --tls-verify={{ if registry_insecure == "true" { "false" } else { "true" } }} --format oci \
-            "localhost/{{ image(flavor) }}:{{ tag }}" "{{ registry }}/{{ image(flavor) }}:$push_tag"
+            --digestfile "$digestfile" "localhost/{{ image(flavor) }}:{{ tag }}" "$repo:$push_tag"
     done
+    if [[ ! -f cosign.key ]]; then
+        echo "No cosign.key: the pushed image is unsigned" >&2
+        exit 0
+    fi
+    # Both tags are the same image, so one signature covers them. Same cosign version as
+    # .github/workflows/build.yml: v3's signatures can't be read by podman and bootc yet
+    # (containers/container-libs#388). --tlog-upload=false: nothing goes to the public transparency
+    # log, which checking against the key doesn't need. --user 0: cosign's image runs as a non-root
+    # user, which couldn't read cosign.key (mode 600); label=disable: SELinux (a Fedora build server)
+    # would block the container from reading it too.
+    # Pinned by digest, not only the tag: this container gets the key, so a replaced tag mustn't reach it.
+    podman run --rm --network=host --user 0 --security-opt label=disable -e COSIGN_PASSWORD= \
+        -v "$PWD/cosign.key:/cosign.key:ro" \
+        ghcr.io/sigstore/cosign/cosign:v2.6.3@sha256:4bedb8de1c5c1abd8dea60de704ba449402d238623fa8bb33d2ccaa9beffcbf5 \
+        sign -y --key /cosign.key --tlog-upload=false \
+        {{ if registry_insecure == "true" { "--allow-http-registry --allow-insecure-registry" } else { "" } }} \
+        "$repo@$(cat "$digestfile")"
+    rm "$digestfile"
 
 # Install the built image to bootable.img, for testing in a VM
 [group('Virtual Machine')]
