@@ -24,8 +24,8 @@ release, with its `SHA256SUMS`.
 
 Write the ISO to a USB stick (`dd if=<iso> of=/dev/sdX bs=4M oflag=direct status=progress`, or
 any image writer) and boot it. UEFI only. A signed stick works with Secure Boot on: the first boot
-enrolls the keys from the stick, once per computer (steps in the main README's
-[Secure Boot](../README.md#secure-boot)). The install needs a network connection: wired works by
+enrolls the keys from the stick, once per computer (steps in
+[docs/security.md](../docs/security.md#secure-boot)). The install needs a network connection: wired works by
 itself, and the installer opens `nmtui` for Wi-Fi when there's no connection.
 
 ## How it works
@@ -66,7 +66,7 @@ again if it isn't there, can't be reached or isn't signed, before anything is er
 
 ### Signed images only
 
-The live system takes the same rules as an installed one (main README: Updates): our images must
+The live system takes the same rules as an installed one ([signed updates](../docs/security.md#signed-updates)): our images must
 be signed with the key in `cosign.pub`. `build.sh` puts the key, the rules
 (`/etc/containers/<IMAGE_NAME>-policy.json`, under its own name because containers-common owns
 `policy.json`) and the `registries.d` file into the ISO, and the installer copies the rules over
@@ -81,8 +81,8 @@ downloads the image.
 
 ## Secure Boot
 
-The stick starts the same chain as the installed system (main README:
-[How it's sealed](../README.md#how-its-sealed)), with the live system's kernel, initramfs and
+The stick starts the same chain as the installed system
+([how it's sealed](../docs/security.md#how-its-sealed)), with the live system's kernel, initramfs and
 command line in one signed UKI, `arch/boot/x86_64/installer.efi`.
 
 `secureboot.sh` repacks the ISO mkarchiso made, with xorriso, as the Arch wiki describes (Unified
@@ -124,7 +124,7 @@ Not tested yet: Wi-Fi (`nmtui`) in the installer.
 ## Encryption
 
 The installer sets up a passphrase (LUKS2), asked for at boot unless you later let the TPM unlock it
-with a PIN (`tpm-enroll`, main README: [Encryption](../README.md#encryption)). The initramfs unlocks it as
+with a PIN (`tpm-enroll`, [why a PIN](../docs/security.md#encryption)). The initramfs unlocks it as
 `/dev/mapper/root`, and
 waits at the prompt as long as it takes (dracut module `wait-for-passphrase`: otherwise systemd gives
 up on the root device after 90 seconds and the boot ends in emergency mode).

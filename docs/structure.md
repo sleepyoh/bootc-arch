@@ -1,0 +1,63 @@
+# Structure
+
+Which file does what, and where to change things.
+
+## How a build runs
+
+The `Containerfile` builds bootc from its newest release, then runs `build.sh` in an Arch
+container. That copies `system_files/` into the image and runs the scripts in this order:
+
+1. `base/`: every flavor
+2. `flavors/<name>/`: the chosen flavor
+3. `finish/`: always last
+
+Scripts run by number within each folder, so a new numbered script needs no other change.
+Everything is installed at build time: nothing on the running system updates itself.
+
+## Layout
+
+| Path | What it does |
+|---|---|
+| `settings.env` | Your values: image name, registry, language, keyboard, timezone |
+| `Containerfile` | Builds bootc, then the image |
+| `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, then the settings from `settings.env` and the rule that updates must be signed |
+| `flavors/` | One folder per flavor: its desktop, login screen and apps |
+| `apps/` | Apps from outside the Arch repos. Only run if a flavor's `02apps.sh` lists them |
+| `finish/` | Services, initramfs, Secure Boot signing, cleanup and the `/var` layout bootc needs |
+| `system_files/` | Files copied into the image as they are (below) |
+| `Containerfile.uki` | Makes the signed UKI after rechunking ([how it's sealed](security.md#how-its-sealed)) |
+| `secureboot/` | The Secure Boot certificates. The private keys stay out of git |
+| `installer/` | The installer ISO ([its README](../installer/README.md)) |
+| `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |
+
+## system_files
+
+Each file explains itself at the top. The ones that matter most:
+
+| File | Why it's there |
+|---|---|
+| `usr/libexec/first-user` (+ `first-user.service`) | Asks for a username and password on the console at first boot |
+| `usr/lib/systemd/system-generators/esp-automount` | Mounts the EFI partition at `/boot` when the root is encrypted (systemd's own doesn't) |
+| `usr/lib/dracut/modules.d/99wait-for-passphrase/` | Waits at the disk passphrase prompt as long as it takes, instead of failing after 90 s |
+| `usr/lib/bootc/kargs.d/10-rw.toml` | `rw`, the only kernel option needed |
+| `usr/libexec/install-shim`, `usr/bin/secureboot-enroll` | Put shim on the EFI partition; enroll the key on a machine installed with Secure Boot off |
+| `usr/bin/tpm-enroll` | Lets the TPM unlock the disk with a PIN, or `--remove` it again |
+| `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot |
+| `etc/tmpfiles.d/` | Keeps systemd from creating `/home`, `/srv`, `/root` as folders: they're links into `/var` |
+
+## Changing things
+
+| To change | Edit |
+|---|---|
+| Name, registry, language, keyboard, timezone | `settings.env` |
+| CLI tools for every flavor | `base/03cli.sh` |
+| A flavor's desktop | `flavors/<name>/01desktop.sh` |
+| A flavor's apps | `flavors/<name>/02apps.sh`, which also picks the scripts from `apps/` |
+| Config files | `system_files/`, at their real path |
+| A new flavor | Copy `flavors/template/` to `flavors/<name>/` and fill it in |
+
+An app that isn't in the Arch repos gets its own script in `apps/` that fetches the latest upstream
+release (see `pcsx2.sh`) or builds it from source.
+
+My own apps in `apps/` (Stresser, blacksail, Cryo Shade, drydock) are built from their GitHub repos.
+Keep or drop them in your flavor's `02apps.sh`. Leave drydock out: it only works with my setup.
