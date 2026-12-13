@@ -1,11 +1,19 @@
 #!/bin/bash
-# Lets the TPM unlock the encrypted root, so the passphrase isn't asked at every boot. Optional:
-# nothing runs this on its own. The passphrase stays as the fallback.
+# Lets the TPM unlock the encrypted root with a PIN, asked at every boot instead of the passphrase.
+# Optional: nothing runs this on its own. The passphrase stays as the fallback.
 #
-# The key is tied to PCR 0 (the firmware) and PCR 7 (the Secure Boot state and keys). It survives
-# image updates, but a firmware update, Secure Boot turned off or changed keys make the TPM refuse,
-# and the passphrase is asked again: run tpm-enroll again afterwards. It replaces the old TPM key.
-#   tpm-enroll           enroll (or re-enroll) the TPM
+# Why a PIN and not unlocking by itself: the key is tied to PCR 0 (the firmware) and PCR 7 (the
+# Secure Boot state and keys), and PCR 7 only records which certificate approved the boot, not
+# which build booted. Every image signed with our key gives the same PCR 0 and 7, so a USB stick
+# made from a public image (bootc install, no key needed) boots on the machine, gives its maker a
+# root shell, and the TPM unlocks the disk for it (tested in a VM). With a PIN the TPM also wants
+# the PIN, and it locks out after a few wrong guesses, so a short PIN is enough. The passphrase
+# can be guessed offline by anyone with a copy of the disk, so it must stay long.
+#
+# It survives image updates, but a firmware update, Secure Boot turned off or changed keys make the
+# TPM refuse, and the passphrase is asked again: run tpm-enroll again afterwards. It replaces the
+# old TPM key (also an older one without a PIN).
+#   tpm-enroll           enroll (or re-enroll) the TPM with a PIN
 #   tpm-enroll --remove  remove the TPM key, back to the passphrase only
 set -euo pipefail
 
@@ -33,12 +41,13 @@ fi
 mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled" ||
     die "Secure Boot is off. Turn it on first (secureboot-enroll), then run this."
 
-echo "Enrolling the TPM for $dev (PCR 0+7). Type the disk passphrase when asked."
+echo "Enrolling the TPM for $dev (PCR 0+7) with a PIN. Type the disk passphrase, then choose a PIN."
+echo "The PIN is typed at boot with the console keyboard layout: digits are the safest choice."
 # --wipe-slot=tpm2 drops an older TPM key after the new one is in, so this can be run again
-systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+7 "$dev"
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=0+7 --tpm2-with-pin=yes "$dev"
 
 cat <<'EOF'
 
-Done. From the next boot the TPM unlocks the disk. If the passphrase is asked again some day
-(firmware update, Secure Boot keys changed), type it and run tpm-enroll again.
+Done. From the next boot the PIN is asked instead of the passphrase. If the passphrase is asked
+again some day (firmware update, Secure Boot keys changed), type it and run tpm-enroll again.
 EOF

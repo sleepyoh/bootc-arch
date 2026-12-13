@@ -14,8 +14,8 @@ set -euo pipefail
 #
 # Its own key, not the system's (MOK.key): the stick logs in root by itself. PCR 7 records which
 # certificate approved the boot, not what booted, so a stick signed with the system's key gives the
-# same PCR 7 as the installed system, and from its root shell the TPM unlocks a disk enrolled with
-# tpm-enroll (tested: replay the os-separator into PCR 0 and 7, then systemd-cryptsetup attach).
+# same PCR 7 as the installed system, and from its root shell the TPM unlocks a disk enrolled
+# without a PIN (tested: replay the os-separator into PCR 0 and 7, then systemd-cryptsetup attach).
 # With its own certificate, PCR 7 differs and the TPM refuses.
 #
 # On a PC that doesn't know the keys yet, shim opens MokManager: "Enroll key from disk", then

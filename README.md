@@ -50,15 +50,27 @@ Unsigned builds (a fork without a key) need Secure Boot off.
 
 The installer can encrypt the disk with a passphrase (LUKS2), asked for at every boot.
 
-Optionally the TPM can unlock it instead: run `tpm-enroll` on the installed system (Secure Boot
-must be on). The TPM then only releases the key while the firmware (PCR 0) and the Secure Boot
-state and keys (PCR 7) are unchanged. After a firmware update or a Secure Boot change the
-passphrase is asked again; type it and run `tpm-enroll` again. `tpm-enroll --remove` undoes it,
-and the passphrase always stays as the fallback. Know the limit: it doesn't pin one particular
-build, so any image signed with the same key, older ones too, unlocks the disk (the login is still
-needed after that). Whether you use it is your call. The installer stick is signed with a key of
-its own for this reason: it logs in root by itself, and with the system's key it would measure the
-same Secure Boot state, so from its shell the TPM would unlock the disk.
+Optionally the TPM can unlock it with a short PIN instead: run `tpm-enroll` on the installed
+system (Secure Boot must be on). The PIN is asked at boot in place of the passphrase, and the TPM
+only releases the key for it while the firmware (PCR 0) and the Secure Boot state and keys (PCR 7)
+are unchanged. After a firmware update or a Secure Boot change the passphrase is asked again; type
+it and run `tpm-enroll` again. `tpm-enroll --remove` undoes it, and the passphrase always stays as
+the fallback.
+
+Why a PIN, and not letting the TPM unlock the disk by itself: PCR 7 records which certificate
+approved the boot, not which build booted, so every image signed with this repo's key gives the
+same PCR 0 and 7. Anyone can `bootc install` a public image onto a USB stick (no key needed), and
+the computer boots it with Secure Boot on. It's their own system, so they have root, and the TPM
+then unlocked the disk for them (tested in a VM). The PIN stops that: the TPM wants it too, and
+after a few wrong tries it locks out for a while (the passphrase still works then). So the PIN
+can be short. The passphrase can't: anyone with a copy of the disk can guess it offline, as fast as
+their hardware allows, so make it long. Type the PIN with the console keyboard layout in mind;
+digits are the safest. Letting the TPM unlock without a PIN safely needs a signed policy (PCR 11)
+that only releases the key to our own initramfs; that's not done here. Enrolled with an older
+`tpm-enroll`, without a PIN? Run it again: it replaces the old TPM key.
+
+The installer stick is signed with a key of its own: it logs in root by itself, and with the
+system's key it would measure the same Secure Boot state.
 
 ### First boot
 
@@ -165,7 +177,7 @@ The files in `system_files/` each explain themselves at the top. The ones that m
 | `usr/lib/dracut/modules.d/99wait-for-passphrase/` | The initramfs waits at the disk passphrase prompt as long as it takes, instead of failing after 90 s |
 | `usr/lib/bootc/kargs.d/10-rw.toml` | `rw` on the kernel command line, the only option a UKI's command line needs here |
 | `usr/libexec/install-shim`, `usr/bin/secureboot-enroll` | Put shim on the EFI partition, and enroll the key on a machine installed with Secure Boot off |
-| `usr/bin/tpm-enroll` | Optional: lets the TPM unlock the encrypted disk, or `--remove` it again |
+| `usr/bin/tpm-enroll` | Optional: lets the TPM unlock the encrypted disk with a PIN, or `--remove` it again |
 | `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot, also after `bootc upgrade` |
 | `etc/tmpfiles.d/` | Stop systemd from trying to create `/home`, `/srv`, `/root` as folders: here they're links into `/var` |
 

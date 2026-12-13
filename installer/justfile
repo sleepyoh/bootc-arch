@@ -26,7 +26,7 @@ iso:
 # Make the stick's own Secure Boot key pair: secureboot/installer.key (secret, gitignored) and
 # installer.crt (commit it). Not the system's key (MOK.key): the stick logs in root by itself, so if
 # it were signed with the system's key, it would measure the same Secure Boot state (PCR 7) as the
-# installed system, and could unlock a disk that tpm-enroll lets the TPM unlock
+# installed system, and could unlock a disk enrolled in the TPM without a PIN
 key:
     #!/usr/bin/env bash
     set -euo pipefail

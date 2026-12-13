@@ -97,7 +97,7 @@ unsigned and needs Secure Boot off.
 
 Why not the system's key: the stick logs in root by itself, and PCR 7 records which certificate
 approved the boot, not what booted. Signed with `MOK.key` it measured the same PCR 0 and 7 as the
-installed system, and from its root shell the TPM unlocked a disk enrolled with `tpm-enroll`
+installed system, and from its root shell the TPM unlocked a disk enrolled without a PIN
 (VM test: `systemd-pcrextend --pcr=0 os-separator`, the same for 7, then `systemd-cryptsetup
 attach … tpm2-device=auto`). With its own certificate, PCR 7 differs. Sticks built before this
 change are still signed with `MOK.key`: don't keep them.
@@ -115,13 +115,17 @@ change are still signed with `MOK.key`: don't keep them.
   `tpm-enroll` (unlocks with Secure Boot on, asks for the passphrase with it off); the stick's own
   key: with `installer.cer` enrolled too, the installed system still unlocks by itself, and from the
   stick's root shell the TPM refuses, even after replaying the os-separator into PCR 0 and 7.
+  A stick made from a public signed image (`just disk-image`) booted on a TPM-enrolled machine with
+  the same PCR 0 and 7, and without a PIN its root shell unlocked the disk. With `tpm-enroll`'s PIN:
+  the boot asks for the PIN, a wrong one is asked again, the stick gets nothing without it, three
+  wrong guesses put the TPM in lockout (then even the right PIN fails and the passphrase is asked).
 
 Not tested yet: Wi-Fi (`nmtui`) in the installer.
 
 ## Encryption
 
 The installer sets up a passphrase (LUKS2), asked for at boot unless you later let the TPM unlock it
-(`tpm-enroll`, main README: [Encryption](../README.md#encryption)). The initramfs unlocks it as
+with a PIN (`tpm-enroll`, main README: [Encryption](../README.md#encryption)). The initramfs unlocks it as
 `/dev/mapper/root`, and
 waits at the prompt as long as it takes (dracut module `wait-for-passphrase`: otherwise systemd gives
 up on the root device after 90 seconds and the boot ends in emergency mode).
