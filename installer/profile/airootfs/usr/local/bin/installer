@@ -77,6 +77,8 @@ PS3="> "
 # skopeo has no check-only mode, so it copies to a registry that doesn't exist (127.0.0.1:1). It
 # checks the signature before it copies anything, so a signed image gets as far as the first layer
 # and fails on that address, with nothing downloaded; an unsigned one is rejected before that.
+# This reads skopeo's error text ("Source image rejected"). If a newer skopeo words it differently,
+# an unsigned image shows as "Could not find it" instead: still refused, and podman pull checks again.
 while true; do
     echo "Which system?"
     name=""
