@@ -39,12 +39,16 @@ it means your computer trusts whatever that key signs: in a fork, use your own k
   Pick *Enroll key from disk*, the stick, `installer.cer`, *Continue*, *Yes*, then *Enroll key from
   disk* again for `MOK.cer`, and *Reboot*. The stick has its own key, `installer.cer`; `MOK.cer` is
   the installed system's ([Encryption](#encryption) says why they differ).
-- **On a system installed with Secure Boot off**: `bootc upgrade` to a signed build and restart,
-  then run `secureboot-enroll`. It asks for a one-time password. Restart, choose *Enroll MOK* in
-  MokManager and type it, then turn Secure Boot on in the firmware settings. (Installs older than
-  the bootc fix in `patches/bootc/` need one upgrade to a build that has it first.)
+- **On a system installed from a signed build with Secure Boot off**: run `secureboot-enroll`. It
+  asks for a one-time password. Restart, choose *Enroll MOK* in MokManager and type it, then turn
+  Secure Boot on in the firmware settings.
 
-Unsigned builds (a fork without a key) need Secure Boot off.
+Unsigned builds (a fork without a key) need Secure Boot off. They have no UKI: they boot a plain
+kernel and initramfs from Type 1 boot entries. bootc can't move an installed system between the two
+kinds: a `bootc upgrade` or `bootc switch` from an unsigned to a signed build (or back) stops with
+"Conflicting boot types" and leaves bootc stuck until the boot entries are fixed by hand. To go from
+unsigned to signed, reinstall. (This repo used to carry a bootc patch that allowed the move:
+[patches/bootc/README.md](patches/bootc/README.md).)
 
 ### Encryption
 
@@ -174,7 +178,7 @@ just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today'
 | `finish/` | Always last: services, initramfs, Secure Boot (shim and signing), cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are (below) |
 | `Containerfile.uki` | A second build after rechunking: the signed UKI ([how it's sealed](#how-its-sealed)) |
-| `patches/bootc/` | Fixes applied to bootc's source before it's built, until upstream has them (its README lists them) |
+| `patches/bootc/` | Fixes applied to bootc's source before it's built, until upstream has them (none right now; its README lists them) |
 | `secureboot/` | The Secure Boot certificates, the system's (`MOK.crt`) and the installer stick's (`installer.crt`); the private keys stay out of git |
 | `installer/` | The installer ISO ([its README](installer/README.md)) |
 | `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |

@@ -28,8 +28,9 @@ FROM quay.io/archlinux/archlinux:latest AS bootc-builder
 
 RUN pacman -Syu --noconfirm make git rust go-md2man ostree glibc pkgconf
 
-# Our fixes on top of the release, until upstream has them (patches/bootc/README.md). If a new
-# release no longer takes a patch, the build stops here: check whether upstream has fixed it.
+# Our fixes on top of the release, until upstream has them (patches/bootc/README.md; none right
+# now). If a new release no longer takes a patch, the build stops here: check whether upstream has
+# fixed it.
 COPY patches/bootc /patches
 
 # Built on disk, not in a tmpfs /tmp: the build is several GB, more than half the build
