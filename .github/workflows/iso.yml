@@ -10,6 +10,8 @@ on:
       - 'flavors/**'
       - 'settings.env'
       - 'secureboot/**'
+      # The ISO only installs images signed with this key
+      - 'cosign.pub'
       - '.github/workflows/iso.yml'
   workflow_dispatch:
 

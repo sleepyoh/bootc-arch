@@ -25,7 +25,8 @@ Download the ISO from the
 [`installer` release](https://github.com/sleepyoh/bootc-arch/releases/tag/installer), or build
 your own with `just installer::iso`, and write it to a USB stick. It boots into a small text
 installer: pick the flavor, the disk and whether to encrypt it, and it downloads and installs the
-image. UEFI only. Details in [installer/README.md](installer/README.md).
+image. It only installs signed builds, and checks that before it touches the disk. UEFI only.
+Details in [installer/README.md](installer/README.md).
 
 ### Secure Boot
 
@@ -70,9 +71,10 @@ you switch back to `latest`.
 
 Updates must be signed. podman and bootc only accept this project's images when they're signed
 with the key in `cosign.pub`: every image in the home registry (`REGISTRY`), and the flavors'
-repositories on ghcr.io. An unsigned or tampered image is refused before anything is downloaded.
-Other images and registries are accepted as before. The rules are in
-`/etc/containers/policy.json`; editing it there unblocks a machine if the key is ever replaced.
+repositories on ghcr.io. An unsigned or tampered image is refused before anything is downloaded,
+and the installer checks the same. Other images and registries are accepted as before. The
+rules are in `/etc/containers/policy.json`; editing it there unblocks a machine if the key is
+ever replaced.
 
 ## Prebuilt images
 
@@ -102,8 +104,9 @@ cosign verify --key cosign.pub ghcr.io/sleepyoh/bootc-arch-kde:latest
    again.
 7. **Image signing**: `cosign generate-key-pair` (no password), commit your `cosign.pub` and put
    the private key in the `SIGNING_SECRET` repository secret. Keep `cosign.key` in the repo folder
-   (it's gitignored) wherever you run `just push`. Do this before your first build: images trust
-   only the key in `cosign.pub`, so with mine left in place your systems would refuse your own updates.
+   (it's gitignored) wherever you run `just push`. Do this before your first build: images and
+   the installer trust only the key in `cosign.pub`, so with mine left in place your systems would
+   refuse your own updates.
 
 ## Build and test in a VM
 
@@ -134,7 +137,7 @@ just push <flavor>       # <REGISTRY>/<IMAGE_NAME>-<flavor> as latest and today'
 |---|---|
 | `settings.env` | Your values: image name, registry, language, keyboard, timezone |
 | `Containerfile` | Builds bootc (with `patches/bootc/`), then the image: runs the scripts below |
-| `base/` | Every flavor: pacman setup, kernel and firmware, audio, network, AMD and Intel graphics, CLI tools, then the language, keyboard, console font, timezone and registry from `settings.env` |
+| `base/` | Every flavor: pacman setup, kernel and firmware, audio, network, AMD and Intel graphics, CLI tools, then the language, keyboard, console font, timezone and registry from `settings.env`, and the rule that updates must be signed |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos: upstream releases (PCSX2, Mindustry), my own apps built from their git repos, and one AUR package (obs-vkcapture). Only run if a flavor's `02apps.sh` lists them |
 | `finish/` | Always last: services, initramfs, Secure Boot (shim and signing), cleanup and the `/var` layout bootc needs |

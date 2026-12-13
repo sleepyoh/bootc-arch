@@ -64,12 +64,19 @@ for _ in {1..15}; do
     sleep 1
 done
 
+# Signed images only: our policy (installer/build.sh) replaces the stock one, which accepts
+# anything. skopeo and podman then refuse an image not signed with this project's key
+cp "/etc/containers/$IMAGE_NAME-policy.json" /etc/containers/policy.json
+
 # --- Questions ---
 names=()
 for entry in "${IMAGES[@]}"; do names+=("${entry%%|*}"); done
 PS3="> "
-# The list is made from flavors/, not from what's pushed: check the image is there before
-# anything is erased. skopeo, not podman: podman's store isn't usable before the target disk is
+# The list is made from flavors/, not from what's pushed: check the image is there, and signed,
+# before anything is erased. skopeo, not podman: podman's store isn't usable before the target disk is.
+# skopeo has no check-only mode, so it copies to a registry that doesn't exist (127.0.0.1:1). It
+# checks the signature before it copies anything, so a signed image gets as far as the first layer
+# and fails on that address, with nothing downloaded; an unsigned one is rejected before that.
 while true; do
     echo "Which system?"
     name=""
@@ -78,12 +85,18 @@ while true; do
     done
     [[ -n "${name:-}" ]] || exit 1
     image=${IMAGES[REPLY - 1]#*|}
-    echo "Looking for $image ..."
-    if error=$(timeout 60 skopeo inspect --raw "docker://$image" 2>&1 >/dev/null); then
+    echo "Looking for $image and checking its signature ..."
+    error=$(timeout 60 skopeo copy --remove-signatures --retry-times 0 \
+        "docker://$image" docker://127.0.0.1:1/signature-check 2>&1 >/dev/null) || true
+    if grep -q "Source image rejected" <<<"$error"; then
+        printf '\nNot a signed build of this project, so it would not be installed:\n%s\n\n' \
+            "$(grep -m1 "Source image rejected" <<<"$error")"
+    elif grep -q "127.0.0.1:1" <<<"$error"; then
         break
+    else
+        printf '\nCould not find it. Is it pushed there, and can this computer reach it?\n%s\n\n' \
+            "$(tail -1 <<<"$error")"
     fi
-    printf '\nCould not find it. Is it pushed there, and can this computer reach it?\n%s\n\n' \
-        "$(tail -1 <<<"$error")"
 done
 
 # Every disk big enough, except the USB stick this installer runs from
@@ -194,7 +207,11 @@ mount --bind "$scratch/tmp" /var/tmp
 mount --bind "$scratch/containers" /var/lib/containers
 
 step "Downloading $image"
-podman pull "$image"
+# podman checks the signature again (the policy copied in at the start), before it downloads
+if ! podman pull "$image"; then
+    die "Could not download $image. If podman says a signature is missing or invalid, it isn't a
+signed build of this project (changed since the check at the start): nothing was installed."
+fi
 # A signed UKI (just uki) has its kernel command line built in, the same on every computer, and
 # bootc refuses --karg for it. The initramfs then finds the root partition by its type and
 # unlocks it (systemd-gpt-auto-generator). Images without one need rd.luks.name.

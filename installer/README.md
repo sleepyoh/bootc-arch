@@ -61,9 +61,23 @@ itself on the next ISO build; give it a nicer name in `build.sh` (`kde` is shown
 
 The list comes from the folders, not from what's pushed: a new flavor needs `just push <flavor>`
 for your registry, and an entry in the build workflow's `matrix` for GitHub. So right after
-you pick a system, the installer looks it up in its registry and asks again if it isn't there or
-can't be reached, before anything is erased. That's `skopeo inspect`, not podman: podman's store
-isn't usable until the target disk is mounted.
+you pick a system, the installer looks it up in its registry and checks its signature, and asks
+again if it isn't there, can't be reached or isn't signed, before anything is erased.
+
+### Signed images only
+
+The live system takes the same rules as an installed one (main README: Updates): our images must
+be signed with the key in `cosign.pub`. `build.sh` puts the key, the rules
+(`/etc/containers/<IMAGE_NAME>-policy.json`, under its own name because containers-common owns
+`policy.json`) and the `registries.d` file into the ISO, and the installer copies the rules over
+`policy.json` when it starts.
+
+The check before anything is erased uses skopeo, not podman: podman's store isn't usable until the
+target disk is mounted. skopeo has no check-only mode, so the installer copies the image to a
+registry that doesn't exist (`127.0.0.1:1`). skopeo checks the signature before it copies anything:
+an unsigned image is rejected there ("Source image rejected"), a signed one gets as far as the first
+layer and fails on that address, with nothing downloaded. `podman pull` checks again when it
+downloads the image.
 
 ## Secure Boot
 

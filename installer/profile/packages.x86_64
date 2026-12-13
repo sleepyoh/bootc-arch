@@ -10,7 +10,7 @@ zram-generator
 # Network. Wired connects by itself; nmtui for Wi-Fi (the installer offers it)
 networkmanager
 wpa_supplicant
-# The installer (usr/local/bin/installer): skopeo checks the image exists, podman runs bootc from it,
+# The installer (usr/local/bin/installer): skopeo checks the image exists and is signed, podman runs bootc from it,
 # the rest partitions, encrypts and formats the disk
 podman
 skopeo

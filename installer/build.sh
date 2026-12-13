@@ -10,7 +10,7 @@ set -a
 source /src/settings.env
 set +a
 
-pacman -Syu --noconfirm --needed archiso
+pacman -Syu --noconfirm --needed archiso jq
 
 # --- The profile, with the values from settings.env filled in ---
 profile=/profile
@@ -31,6 +31,38 @@ location = "$REGISTRY"
 insecure = true
 EOF
 fi
+
+# Signed images only, as on the installed system (base/04settings.sh): podman in the live system
+# refuses our images unless they're signed with the key in cosign.pub. Every image in the home
+# registry, and each flavor's repository on ghcr.io. Under its own name: containers-common owns
+# policy.json, and pacman refuses to install over a file that's already there. The installer copies
+# it over policy.json before it pulls.
+keypath=/usr/share/pki/containers/$IMAGE_NAME.pub
+install -Dm644 /src/cosign.pub "$profile/airootfs$keypath"
+owner=${GITHUB_REPO%%/*}
+scopes=()
+if [[ -n "$REGISTRY" ]]; then
+    scopes+=("$REGISTRY")
+fi
+for dir in /src/flavors/*/; do
+    flavor=$(basename "$dir")
+    [[ "$flavor" == template ]] && continue
+    scopes+=("ghcr.io/${owner,,}/${IMAGE_NAME,,}-${flavor,,}")
+done
+# Arch's stock policy.json (accept everything else), plus our rules
+policy='{"default": [{"type": "insecureAcceptAnything"}],
+         "transports": {"docker-daemon": {"": [{"type": "insecureAcceptAnything"}]}}}'
+for scope in "${scopes[@]}"; do
+    policy=$(jq --arg scope "$scope" --arg key "$keypath" '.transports.docker[$scope] = [{
+            type: "sigstoreSigned", keyPath: $key, signedIdentity: {type: "matchRepository"}}]' <<<"$policy")
+done
+install -Dm644 /dev/stdin "$etc/containers/$IMAGE_NAME-policy.json" <<<"$policy"
+{
+    echo "docker:"
+    for scope in "${scopes[@]}"; do
+        printf '  %s:\n    use-sigstore-attachments: true\n' "$scope"
+    done
+} | install -Dm644 /dev/stdin "$etc/containers/registries.d/$IMAGE_NAME.yaml"
 
 # The installer's settings and image list: every flavor (a folder in flavors/, except template),
 # each from the registry in settings.env and from ghcr.io, where GitHub Actions pushes it. The
