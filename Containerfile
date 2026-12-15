@@ -47,10 +47,8 @@ ARG FLAVOR
 # Every flavor's name, for the signature policy (registries.sh)
 ARG FLAVORS
 
-# github_token is optional: the GitHub Actions build passes its token so the GitHub API calls in
-# the scripts don't hit the limit for anonymous requests. mok_key, the Secure Boot signing key
-# (secureboot/MOK.key), is optional too: without it the image is unsigned. A secret never ends
-# up in the image.
+# Optional secrets, never stored in the image: github_token (GitHub Actions, so the scripts' GitHub
+# API calls don't hit the anonymous limit) and mok_key (secureboot/MOK.key; without it, unsigned).
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     --mount=type=secret,id=github_token \

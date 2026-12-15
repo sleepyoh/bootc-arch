@@ -7,14 +7,11 @@ set -ouex pipefail
 # The chain (shim, systemd-boot, UKI) is in docs/security.md. shim is Fedora's, from the shim stage
 # in the Containerfile; install-shim puts it on the EFI partition.
 #
-# The kernel is deliberately NOT signed on its own. The UKI's signature covers the kernel, the
-# initramfs and the command line with the composefs digest, together. A kernel signed by itself
-# would boot with any initramfs and any command line, so anyone with access to the EFI partition
-# could get around all of that, and a signature can't be taken back (short of a new key on every
-# PC). So an image straight from "just build", before just uki, only boots with Secure Boot off.
+# The kernel is deliberately NOT signed on its own: it would boot with any initramfs and command
+# line, getting around the sealed UKI, and a signature can't be taken back (short of a new key on
+# every PC). So an image from "just build", before just uki, only boots with Secure Boot off.
 #
-# The key is the build secret mok_key (secureboot/MOK.key). Without it, e.g. in a fork without its
-# own key, the image gets neither shim nor signatures and needs Secure Boot off.
+# The key is the build secret mok_key (secureboot/MOK.key).
 
 key=/run/secrets/mok_key
 cert=/ctx/secureboot/MOK.crt

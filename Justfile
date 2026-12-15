@@ -106,11 +106,9 @@ rechunk flavor=default_flavor tag=default_tag:
         --label ostree.commit- --label ostree.final-diffid- \
         --label "bootc-arch.image-version=$version" --label "bootc-arch.packages=$packages" \
         --tag "$image" | podman load
-    # Remove the image from before rechunking, now untagged. Only that one: a prune would
-    # also remove the cached bootc-builder stage, and the next build would compile bootc again.
-    # Skipped if chunkah produced the exact same image (rechunking an already rechunked one).
-    # Only cleanup, so it never fails the recipe: if the old image still has another tag or a
-    # container, it stays, and a later push still runs.
+    # Remove the image from before rechunking, now untagged. Only that one: a prune would also
+    # remove the cached bootc-builder stage, and the next build would compile bootc again.
+    # Never fails the recipe: an image still in use just stays.
     if [[ "$(podman images -q --no-trunc "$image")" != "$old_id" ]]; then
         podman rmi "$old_id" 2>/dev/null || echo "Kept the image from before rechunking ($old_id): still in use"
     fi
@@ -157,13 +155,10 @@ push flavor=default_flavor tag=default_tag:
         echo "No cosign.key: the pushed image is unsigned" >&2
         exit 0
     fi
-    # Both tags are the same image, so one signature covers them. Same cosign version as
-    # .github/workflows/build.yml: v3's signatures can't be read by podman and bootc yet
-    # (containers/container-libs#388). --tlog-upload=false: nothing goes to the public transparency
-    # log, which checking against the key doesn't need. --user 0: cosign's image runs as a non-root
-    # user, which couldn't read cosign.key (mode 600); label=disable: SELinux (a Fedora build server)
-    # would block the container from reading it too.
-    # Pinned by digest, not only the tag: this container gets the key, so a replaced tag mustn't reach it.
+    # One signature covers both tags (same image). cosign v2: podman and bootc can't read v3's
+    # signatures yet (containers/container-libs#388). Pinned by digest: this container gets the key.
+    # --tlog-upload=false: nothing to the public transparency log, checking against the key doesn't
+    # need it. --user 0 and label=disable: so the container can read cosign.key (mode 600, SELinux).
     podman run --rm --network=host --user 0 --security-opt label=disable -e COSIGN_PASSWORD= \
         -v "$PWD/cosign.key:/cosign.key:ro" \
         ghcr.io/sigstore/cosign/cosign:v2.6.3@sha256:4bedb8de1c5c1abd8dea60de704ba449402d238623fa8bb33d2ccaa9beffcbf5 \

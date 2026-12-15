@@ -1,21 +1,16 @@
-# The second build, after "just rechunk" (just uki): moves the kernel and initramfs out of
-# /usr/lib/modules into a signed Unified Kernel Image (UKI) in /boot/EFI/Linux. Its command line
-# holds the composefs digest of the image, so with Secure Boot on everything is checked, from the
-# kernel and initramfs to every file in /usr: a "sealed" image (bootc's docs, building/sealed images).
-#
-# After rechunking, not in the Containerfile: chunkah sets every file's modification time, and the
-# digest covers those. bootc leaves /boot out of the digest, so adding the UKI doesn't change it.
+# The second build, run by "just uki" after rechunking: moves the kernel and initramfs into a signed
+# UKI in /boot/EFI/Linux, whose command line holds the image's composefs digest ("sealed", see
+# docs/security.md). After rechunking, because chunkah sets every file's modification time and the
+# digest covers those. /boot isn't in the digest, so adding the UKI doesn't change it.
 
 ARG IMAGE
 
 # The image without its kernel and initramfs (they're in the UKI). This is what gets installed
 FROM ${IMAGE} AS split
-# (bootc moves them with a rename, so the output has to be on the same file system; deleted again
-# in the same step, so they're not in the layer). Moving them out gives /usr/lib/modules/<kver>
-# (and / for /kernel) a new modification time with a fraction of a second. The digest below is
-# computed on this step's files and sees the fraction, but image layers only store whole seconds,
-# so installed systems computed a different digest and refused the image ("built with an
-# incompatible composefs-rs version"). Rounding those times down to the second keeps both equal.
+# (moved with a rename, so to the same file system, and deleted in the same step). That gives
+# /usr/lib/modules/<kver> and / a modification time with a fraction of a second, which the digest
+# sees but image layers don't store: installed systems then refused the image ("built with an
+# incompatible composefs-rs version"). Rounding them down to the second keeps both equal.
 RUN bootc container split-kernel-and-rootfs --rootfs / --output /kernel && rm -rf /kernel && \
     for d in / /usr/lib/modules/*/; do touch -m -d "@$(stat -c %Y "$d")" "$d"; done
 

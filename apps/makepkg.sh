@@ -1,14 +1,10 @@
 #!/bin/bash
 set -ouex pipefail
 
-# Not an app: builds and installs a package from a PKGBUILD in a git repo, for the app scripts
-# that build one (stresser.sh, drydock.sh, obsvkcapture.sh, ...). Every build fetches the
-# PKGBUILD fresh, so the image always gets what the repo has now.
+# Not an app: builds and installs a package from a PKGBUILD in a git repo (fetched fresh every
+# build), for the app scripts that build one. pacman owns the files and installs its dependencies.
 #
 #   bash /ctx/apps/makepkg.sh <git repo> <folder of the PKGBUILD in it> [makepkg options]
-#
-# pacman then owns the files, and installs what the package depends on. base-devel and git
-# are already in the image (base/01base.sh, base/03cli.sh).
 repo=$1
 folder=$2
 shift 2

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -ouex pipefail
 
-# base-devel: gcc, make, patch, pkgconf, file, which and the rest of the usual build tools.
+# base-devel: the usual build tools (makepkg needs them).
 # zram-generator: compressed swap in RAM (config in system_files/usr/lib/systemd/zram-generator.conf).
 # openssh: in a VM, systemd-ssh-generator serves sshd over vsock (just run-vm, just ssh).
 # sshd.service itself stays disabled, so nothing listens on the network.

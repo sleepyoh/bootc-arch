@@ -6,10 +6,9 @@
 #   install-shim --boot-entry <ESP>  the same, plus a firmware boot entry for shim, first in the
 #                                    boot order (the installer; a disk image has no firmware yet)
 #
-# Everything is in EFI/BOOT: shim is BOOTX64.EFI, the fallback loader every firmware starts, and
-# starts grubx64.efi next to it, which is systemd-boot under shim's fixed name. "bootctl update"
-# (systemd-boot-update.service) keeps every systemd-boot in EFI/BOOT up to date, that copy too,
-# with the signed file from the image, and leaves shim and MokManager alone.
+# All in EFI/BOOT: shim is BOOTX64.EFI (the fallback loader every firmware starts) and starts
+# grubx64.efi, which is systemd-boot under shim's fixed name. systemd-boot-update.service keeps that
+# copy current with the image's signed file, and leaves shim and MokManager alone.
 set -euo pipefail
 
 shim=/usr/lib/shim

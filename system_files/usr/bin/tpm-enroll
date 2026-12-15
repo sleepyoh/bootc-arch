@@ -2,17 +2,13 @@
 # Lets the TPM unlock the encrypted root with a PIN, asked at every boot instead of the passphrase.
 # Optional: nothing runs this on its own. The passphrase stays as the fallback.
 #
-# Why a PIN and not unlocking by itself: the key is tied to PCR 0 (the firmware) and PCR 7 (the
-# Secure Boot state and keys), and PCR 7 only records which certificate approved the boot, not
-# which build booted. Every image signed with our key gives the same PCR 0 and 7, so a USB stick
-# made from a public image (bootc install, no key needed) boots on the machine, gives its maker a
-# root shell, and the TPM unlocks the disk for it (tested in a VM). With a PIN the TPM also wants
-# the PIN, and it locks out after a few wrong guesses, so a short PIN is enough. The passphrase
-# can be guessed offline by anyone with a copy of the disk, so it must stay long.
+# Why a PIN: the key is tied to PCR 0 (firmware) and 7 (Secure Boot), and PCR 7 only records which
+# certificate approved the boot. Any public image signed with our key, booted from a USB stick,
+# gets the same PCRs and a root shell, and the TPM would unlock the disk for it (tested in a VM).
+# The PIN stops that, and the TPM locks out after a few wrong guesses, so a short one is enough.
 #
-# It survives image updates, but a firmware update, Secure Boot turned off or changed keys make the
-# TPM refuse, and the passphrase is asked again: run tpm-enroll again afterwards. It replaces the
-# old TPM key (also an older one without a PIN).
+# Survives image updates. After a firmware update or a Secure Boot change the passphrase is asked
+# again: run tpm-enroll again. It replaces the old TPM key.
 #   tpm-enroll           enroll (or re-enroll) the TPM with a PIN
 #   tpm-enroll --remove  remove the TPM key, back to the passphrase only
 set -euo pipefail

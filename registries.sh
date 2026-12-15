@@ -1,20 +1,16 @@
 #!/bin/bash
 set -euo pipefail
 
-# How podman and bootc treat this project's registries, from settings.env. One script for both
-# the image (base/04settings.sh) and the installer stick (installer/build.sh), so they follow the
-# same rules:
-#   - REGISTRY_INSECURE=true: pull from REGISTRY over plain HTTP, without TLS
-#   - signed images only: our images must be signed with the key in cosign.pub ("just push" and
-#     the GitHub build sign them). For REGISTRY that's every image in it; on ghcr.io only our
-#     flavors' repos, since everyone else's images are there too. Other images and registries
-#     are accepted unchecked, as before.
+# How podman and bootc treat our registries, for the image (base/04settings.sh) and the installer
+# stick (installer/build.sh) alike:
+#   - REGISTRY_INSECURE=true: REGISTRY over plain HTTP
+#   - our images must be signed with cosign.pub's key: everything in REGISTRY, and on ghcr.io our
+#     flavors' repos (everyone else's are there too). Other images are accepted unchecked.
 #
 #   registries.sh <root> <policy file> <flavor>...
 #
-# <root> is the file system to write into. <policy file> is where under it the signature policy
-# goes: this system's own /etc/containers/policy.json (from containers-common, accepts anything)
-# plus our rules. Needs settings.env loaded (exported) and jq.
+# Writes into <root>. The policy file is containers-common's policy.json plus our rules.
+# Needs settings.env loaded (exported) and jq.
 
 root=$1
 policy=$2
