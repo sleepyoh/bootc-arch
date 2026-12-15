@@ -22,7 +22,7 @@ die() {
 esp=$(bootctl --print-esp-path) || die "EFI partition not found."
 /usr/libexec/install-shim --boot-entry "$esp"
 
-if mokutil --test-key "$cert" 2>&1 | grep -q "already enrolled"; then
+if grep -q "already enrolled" <<<"$(mokutil --test-key "$cert" 2>&1)"; then
     echo
     echo "The key is already enrolled. Turn Secure Boot on in the firmware settings, if it isn't yet:"
     mokutil --sb-state || true

@@ -34,7 +34,7 @@ fi
 [[ "$(systemd-analyze has-tpm2 2>/dev/null | head -1)" == yes ]] ||
     die "no usable TPM 2.0 found (check the firmware settings)."
 # Without Secure Boot, PCR 7 says so, and anything could have started before the unlock
-mokutil --sb-state 2>/dev/null | grep -q "SecureBoot enabled" ||
+grep -q "SecureBoot enabled" <<<"$(mokutil --sb-state 2>/dev/null)" ||
     die "Secure Boot is off. Turn it on first (secureboot-enroll), then run this."
 
 echo "Enrolling the TPM for $dev (PCR 0+7) with a PIN. Type the disk passphrase, then choose a PIN."
