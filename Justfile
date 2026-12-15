@@ -11,6 +11,11 @@ registry := env("REGISTRY")
 registry_insecure := env("REGISTRY_INSECURE")
 vm_cid := "4242" # vsock address of the test VM
 
+# The Secure Boot signing key, for podman build (finish/03secureboot.sh and Containerfile.uki):
+# GitHub Actions passes it as MOK_KEY, locally it's secureboot/MOK.key (just secureboot-key).
+# Empty without one: the image is then unsigned, with no UKI.
+mok_secret := if env("MOK_KEY", "") != "" { "--secret id=mok_key,env=MOK_KEY" } else if path_exists(justfile_directory() / "secureboot/MOK.key") == "true" { "--secret id=mok_key,src=secureboot/MOK.key" } else { "" }
+
 # Without a terminal, sudo asks for the password in a dialog
 export SUDO_ASKPASS := env("SSH_ASKPASS", "")
 
@@ -44,19 +49,13 @@ build flavor=default_flavor tag=default_tag:
     label description "{{ image_desc }}"
     label title "{{ image(flavor) }}"
     label vendor "{{ replace_regex(github_repo, '/.*', '') }}"
-    # GitHub Actions sets GITHUB_TOKEN: the build uses it for the GitHub API (see build.sh)
-    secrets=()
-    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
-        secrets=(--secret id=github_token,env=GITHUB_TOKEN)
-    fi
-    # The Secure Boot signing key (finish/03secureboot.sh): GitHub Actions passes it as MOK_KEY,
-    # locally it's secureboot/MOK.key (just secureboot-key). Without it the image is unsigned.
-    if [[ -n "${MOK_KEY:-}" ]]; then
-        secrets+=(--secret id=mok_key,env=MOK_KEY)
-    elif [[ -f secureboot/MOK.key ]]; then
-        secrets+=(--secret id=mok_key,src=secureboot/MOK.key)
-    else
+    secrets=({{ mok_secret }})
+    if [[ -z "{{ mok_secret }}" ]]; then
         echo "No secureboot/MOK.key: building an unsigned image (Secure Boot must be off)"
+    fi
+    # GitHub Actions sets GITHUB_TOKEN: the build uses it for the GitHub API (see build.sh)
+    if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+        secrets+=(--secret id=github_token,env=GITHUB_TOKEN)
     fi
     # Every flavor's name, for the signature policy (registries.sh): the build only sees its own folder
     flavors=$(ls flavors | grep -vx template | tr '\n' ' ')
@@ -122,11 +121,7 @@ uki flavor=default_flavor tag=default_tag:
     #!/usr/bin/env bash
     set -euo pipefail
     image="localhost/{{ image(flavor) }}:{{ tag }}"
-    if [[ -n "${MOK_KEY:-}" ]]; then
-        secrets=(--secret id=mok_key,env=MOK_KEY)
-    elif [[ -f secureboot/MOK.key ]]; then
-        secrets=(--secret id=mok_key,src=secureboot/MOK.key)
-    else
+    if [[ -z "{{ mok_secret }}" ]]; then
         echo "No secureboot/MOK.key: no UKI, the image keeps its kernel and initramfs"
         exit 0
     fi
@@ -135,7 +130,7 @@ uki flavor=default_flavor tag=default_tag:
         exit 0
     fi
     # The image from before stays as the new one's base layers, untagged: nothing to remove
-    podman build "${secrets[@]}" --pull=never --build-arg IMAGE="$image" \
+    podman build {{ mok_secret }} --pull=never --build-arg IMAGE="$image" \
         --tag "$image" --file Containerfile.uki .
 
 # Push the built image to the local registry, as latest and today's date, and sign it with
