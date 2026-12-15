@@ -44,7 +44,7 @@ COPY --from=bootc-builder /output /
 
 # The flavor's name, for the scripts (the image's name in os-release)
 ARG FLAVOR
-# Every flavor's name, for the signature policy (base/04settings.sh)
+# Every flavor's name, for the signature policy (registries.sh)
 ARG FLAVORS
 
 # github_token is optional: the GitHub Actions build passes its token so the GitHub API calls in

@@ -58,7 +58,7 @@ build flavor=default_flavor tag=default_tag:
     else
         echo "No secureboot/MOK.key: building an unsigned image (Secure Boot must be off)"
     fi
-    # Every flavor's name, for the signature policy (base/04settings.sh): the build only sees its own folder
+    # Every flavor's name, for the signature policy (registries.sh): the build only sees its own folder
     flavors=$(ls flavors | grep -vx template | tr '\n' ' ')
     podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" \
         --build-arg "FLAVORS=$flavors" --pull=newer \
@@ -141,7 +141,7 @@ uki flavor=default_flavor tag=default_tag:
         --tag "$image" --file Containerfile.uki .
 
 # Push the built image to the local registry, as latest and today's date, and sign it with
-# cosign.key. Installed systems only take signed images (base/04settings.sh).
+# cosign.key. Installed systems only take signed images (registries.sh).
 [group('Image')]
 push flavor=default_flavor tag=default_tag:
     #!/usr/bin/env bash
