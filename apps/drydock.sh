@@ -2,7 +2,7 @@
 set -ouex pipefail
 
 # drydock (my own update app for this image) built with the PKGBUILD in its GitHub repo, which
-# packages the latest commit, same as blacksail. It needs pyside6, from the flavor's 02apps.sh.
+# packages the latest commit, same as blacksail. pacman installs what it depends on (pyside6 and more).
 
 # makepkg refuses to run as root: use a temporary system user that may only run pacman
 useradd -r -m -d /tmp/drydock builder

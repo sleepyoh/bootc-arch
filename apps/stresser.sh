@@ -2,8 +2,8 @@
 set -ouex pipefail
 
 # Stresser (my own CPU/GPU stress test and monitor) built with the PKGBUILD in its GitHub repo,
-# which packages the latest commit against the image's current Qt, same as blacksail. It needs
-# qt6-base, which comes with pyside6 from the flavor's 02apps.sh.
+# which packages the latest commit against the image's current Qt, same as blacksail. makepkg
+# installs qt6-base to build it, and pacman keeps it as the package's dependency.
 
 # makepkg refuses to run as root: use a temporary system user that may only run pacman
 useradd -r -m -d /tmp/stresser builder

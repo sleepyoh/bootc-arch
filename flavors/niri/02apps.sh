@@ -38,21 +38,7 @@ systemctl enable virtqemud.socket virtnetworkd.socket virtstoraged.socket
 # Start the default NAT network along with libvirt (same as virsh net-autostart default)
 ln -s ../default.xml /etc/libvirt/qemu/networks/autostart/default.xml
 
-# Needed by my own apps, below
-# blacksail and drydock. Also brings the Qt that Stresser is built with:
-pacman -S --noconfirm \
-    pyside6
-# blacksail:
-pacman -S --noconfirm \
-    umu-launcher \
-    python-tomli-w \
-    cabextract \
-    icoutils \
-    gamemode \
-    lib32-gamemode \
-    gamescope
-
-# My own apps
+# My own apps. Each script installs what its app needs
 bash /ctx/apps/stresser.sh
 bash /ctx/apps/blacksail.sh
 bash /ctx/apps/drydock.sh

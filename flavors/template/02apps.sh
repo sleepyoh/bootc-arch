@@ -15,21 +15,7 @@ set -ouex pipefail
 #    obs-studio \
 #    remmina
 
-# Needed by my own apps, below
-# blacksail, Cryo Shade and drydock. Also brings the Qt that Stresser is built with:
-#pacman -S --noconfirm \
-#    pyside6
-# blacksail:
-#pacman -S --noconfirm \
-#    umu-launcher \
-#    python-tomli-w \
-#    cabextract \
-#    icoutils \
-#    gamemode \
-#    lib32-gamemode \
-#    gamescope
-
-# My own apps
+# My own apps. Each script installs what its app needs
 #bash /ctx/apps/stresser.sh
 #bash /ctx/apps/blacksail.sh
 #bash /ctx/apps/cryoshade.sh
