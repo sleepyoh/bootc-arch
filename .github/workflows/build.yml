@@ -10,15 +10,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Every flavor: a folder in flavors/, except the template (same as just build and the
+  # installer). A new flavor's folder is enough, nothing to add here.
+  flavors:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: List flavors
+        id: list
+        run: echo "list=$(ls flavors | grep -vx template | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+
   build_push:
     name: Build and push ${{ matrix.flavor }}
+    needs: flavors
     runs-on: ubuntu-24.04
 
-    # One job per flavor, in parallel, each on its own runner. Add new flavors here.
+    # One job per flavor, in parallel, each on its own runner
     strategy:
       fail-fast: false # one flavor failing doesn't cancel the others
       matrix:
-        flavor: [kde, gnome, niri]
+        flavor: ${{ fromJSON(needs.flavors.outputs.list) }}
 
     permissions:
       contents: read

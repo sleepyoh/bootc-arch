@@ -60,7 +60,7 @@ The installed system updates (`bootc upgrade`) from the one picked. A new flavor
 itself on the next ISO build; give it a nicer name in `build.sh` (`kde` is shown as "KDE Plasma").
 
 The list comes from the folders, not from what's pushed: a new flavor needs `just push <flavor>`
-for your registry, and an entry in the build workflow's `matrix` for GitHub. So right after
+for your registry; GitHub builds every folder in `flavors/` on its own. So right after
 you pick a system, the installer looks it up in its registry and checks its signature, and asks
 again if it isn't there, can't be reached or isn't signed, before anything is erased.
 
