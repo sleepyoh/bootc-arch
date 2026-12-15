@@ -13,8 +13,13 @@ set -ouex pipefail
 
 # Move pacman's state from /var to /usr/lib/sysimage. /var isn't part of the image,
 # so the package database has to live in /usr with the rest of the OS (same as bootcrew).
-grep "= */var" /etc/pacman.conf | sed "/= *\/var/s/.*=// ; s/ //" | \
-    xargs -n1 sh -c 'mkdir -p "/usr/lib/sysimage/$(dirname $(echo $1 | sed "s@/var/@@"))" && mv -v "$1" "/usr/lib/sysimage/$(echo "$1" | sed "s@/var/@@")"' ''
+# These are the three paths pacman.conf has under /var: DBPath, CacheDir and LogFile.
+mkdir -p /usr/lib/sysimage/lib /usr/lib/sysimage/cache/pacman /usr/lib/sysimage/log
+mv -v /var/lib/pacman /usr/lib/sysimage/lib/pacman
+mv -v /var/cache/pacman/pkg /usr/lib/sysimage/cache/pacman/pkg
+mv -v /var/log/pacman.log /usr/lib/sysimage/log/pacman.log
+# Uncomment those three lines in pacman.conf with the new paths, and drop DownloadUser
+# (pacman's download sandbox user), same as bootcrew
 sed -i -e "/= *\/var/ s/^#//" -e "s@= */var@= /usr/lib/sysimage@g" -e "/DownloadUser/d" /etc/pacman.conf
 
 # The Arch container image skips man pages, docs and locales (NoExtract). Install them.
