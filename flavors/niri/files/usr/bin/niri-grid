@@ -19,7 +19,7 @@ windows() {
 }
 
 # 1. Every window in a column of its own. Bottom ones first, so the rows still to do stay put.
-windows | sort -k2,2n -k3,3nr | while read -r id col row; do
+windows | sort -k2,2n -k3,3nr | while read -r id _col row; do
     if [ "$row" -gt 1 ]; then
         niri msg action focus-window --id "$id"
         niri msg action expel-window-from-column
