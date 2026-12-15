@@ -20,11 +20,10 @@ grep -rl '@IMAGE_NAME@' "$profile" | xargs sed -i "s|@IMAGE_NAME@|$IMAGE_NAME|g"
 
 etc="$profile/airootfs/etc"
 
-# Every flavor: a folder in flavors/, except the template
+# Every flavor: a folder in flavors/
 flavors=()
 for dir in /src/flavors/*/; do
-    flavor=$(basename "$dir")
-    [[ "$flavor" == template ]] || flavors+=("$flavor")
+    flavors+=("$(basename "$dir")")
 done
 
 # Console keyboard and font: the same as the installed system's initramfs, so a disk passphrase
@@ -36,7 +35,7 @@ printf 'KEYMAP=%s\nFONT=%s\n' "$CONSOLE_KEYMAP" "$CONSOLE_FONT" > "$etc/vconsole
 # it. The installer copies it over policy.json when it starts.
 bash /src/registries.sh "$profile/airootfs" "/etc/containers/$IMAGE_NAME-policy.json" "${flavors[@]}"
 
-# The installer's settings and image list: every flavor (a folder in flavors/, except template),
+# The installer's settings and image list: every flavor (a folder in flavors/),
 # each from the registry in settings.env and from ghcr.io, where GitHub Actions pushes it. The
 # installed system updates from the one picked.
 ghcr="ghcr.io/${GITHUB_REPO%%/*}"

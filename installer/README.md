@@ -49,7 +49,7 @@ itself, and the installer opens `nmtui` for Wi-Fi when there's no connection.
 ## The systems it offers
 
 `build.sh` writes the image list (`/etc/installer.conf`) from the repo: every folder in
-`flavors/` except `template`, each one twice:
+`flavors/`, each one twice:
 
 - **your registry** (shown as "home registry"): `<REGISTRY>/<IMAGE_NAME>-<flavor>:latest`, where
   `just push` pushes. Not in the ISO GitHub Actions builds, which can't reach it.

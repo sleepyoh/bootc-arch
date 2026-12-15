@@ -55,7 +55,7 @@ Each file explains itself at the top. The ones that matter most:
 | A flavor's desktop | `flavors/<name>/01desktop.sh` |
 | A flavor's apps | `flavors/<name>/02apps.sh`, which also picks the scripts from `apps/` |
 | Config files | `system_files/`, at their real path |
-| A new flavor | Copy `flavors/template/` to `flavors/<name>/` and fill it in |
+| A new flavor | Copy a flavor's folder (`kde` is the most complete) to `flavors/<name>/` and change it |
 
 An app that isn't in the Arch repos gets its own script in `apps/` that fetches the latest upstream
 release (see `pcsx2.sh`) or builds it from source. One with a PKGBUILD needs one line: `apps/makepkg.sh`

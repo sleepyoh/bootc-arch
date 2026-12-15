@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Every flavor: a folder in flavors/, except the template (same as just build and the
-  # installer). A new flavor's folder is enough, nothing to add here.
+  # Every flavor: a folder in flavors/ (same as just build and the installer). A new flavor's
+  # folder is enough, nothing to add here.
   flavors:
     runs-on: ubuntu-24.04
     outputs:
@@ -22,7 +22,7 @@ jobs:
 
       - name: List flavors
         id: list
-        run: echo "list=$(ls flavors | grep -vx template | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+        run: echo "list=$(ls flavors | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
 
   build_push:
     name: Build and push ${{ matrix.flavor }}

@@ -58,7 +58,7 @@ build flavor=default_flavor tag=default_tag:
         secrets+=(--secret id=github_token,env=GITHUB_TOKEN)
     fi
     # Every flavor's name, for the signature policy (registries.sh): the build only sees its own folder
-    flavors=$(ls flavors | grep -vx template | tr '\n' ' ')
+    flavors=$(ls flavors | tr '\n' ' ')
     podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" \
         --build-arg "FLAVORS=$flavors" --pull=newer \
         --tag "{{ image(flavor) }}:{{ tag }}" --file Containerfile .
