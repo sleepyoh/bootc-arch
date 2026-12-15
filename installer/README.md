@@ -67,7 +67,7 @@ again if it isn't there, can't be reached or isn't signed, before anything is er
 ### Signed images only
 
 The live system takes the same rules as an installed one ([signed updates](../docs/security.md#signed-updates)): our images must
-be signed with the key in `cosign.pub`. `build.sh` puts the key, the rules
+be signed with the key in `cosign.pub`. `build.sh` runs `registries.sh` (shared with the image), which puts the key, the rules
 (`/etc/containers/<IMAGE_NAME>-policy.json`, under its own name because containers-common owns
 `policy.json`) and the `registries.d` file into the ISO, and the installer copies the rules over
 `policy.json` when it starts.

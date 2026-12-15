@@ -9,6 +9,7 @@ on:
       - 'installer/**'
       - 'flavors/**'
       - 'settings.env'
+      - 'registries.sh'
       - 'secureboot/**'
       # The ISO only installs images signed with this key
       - 'cosign.pub'

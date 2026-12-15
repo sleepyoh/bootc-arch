@@ -1,7 +1,7 @@
 #!/bin/bash
 set -ouex pipefail
 
-# Apply settings.env: language, keyboard, timezone and the registry installs update from.
+# Apply settings.env: language, keyboard, timezone and the registries installs update from.
 # build.sh has already loaded the settings into the environment.
 
 # Locales: generate LOCALE and EXTRA_LOCALES, and make LOCALE the system language
@@ -33,43 +33,9 @@ EOF
 # Timezone. Without it, systemd-firstboot asks for one on the console at first boot
 ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
 
-# A plain HTTP registry: let podman and bootc pull from it without TLS
-if [[ "$REGISTRY_INSECURE" == "true" ]]; then
-    install -Dm644 /dev/stdin /etc/containers/registries.conf.d/50-local-registry.conf <<EOF
-[[registry]]
-location = "$REGISTRY"
-insecure = true
-EOF
-fi
-
-# Signed updates: podman and bootc only take our images if they're signed with the key in
-# cosign.pub ("just push" and the GitHub build sign them). For the home registry that's every
-# image in it; for ghcr.io only our flavors' repos, since everyone else's images are there too.
-# Other images and registries are accepted unchecked, as before.
-keypath=/usr/share/pki/containers/$IMAGE_NAME.pub
-install -Dm644 /ctx/cosign.pub "$keypath"
+# Our registries: plain HTTP for the home registry if REGISTRY_INSECURE=true, and updates only
+# when they're signed with the key in cosign.pub (registries.sh, shared with the installer).
+# Every flavor's name comes from the FLAVORS build arg: the build only has its own folder.
 : "${FLAVORS:?No flavor list: build with just build}"
-owner=${GITHUB_REPO%%/*}
-scopes=()
-if [[ -n "$REGISTRY" ]]; then
-    scopes+=("$REGISTRY")
-fi
-for name in $FLAVORS; do
-    # ghcr.io names are lowercase (the GitHub build lowercases them too)
-    scopes+=("ghcr.io/${owner,,}/${IMAGE_NAME,,}-${name,,}")
-done
-# Added to Arch's own policy.json, which keeps accepting everything else.
-# matchRepository: cosign signs the repository and digest, not the tag (latest, a date).
-for scope in "${scopes[@]}"; do
-    jq --arg scope "$scope" --arg key "$keypath" '.transports.docker[$scope] = [{
-            type: "sigstoreSigned", keyPath: $key, signedIdentity: {type: "matchRepository"}}]' \
-        /etc/containers/policy.json > /tmp/policy.json
-    install -m644 /tmp/policy.json /etc/containers/policy.json
-done
-# Without this, podman and bootc never look for cosign's signatures (sha256-<digest>.sig tags)
-{
-    echo "docker:"
-    for scope in "${scopes[@]}"; do
-        printf '  %s:\n    use-sigstore-attachments: true\n' "$scope"
-    done
-} | install -Dm644 /dev/stdin "/etc/containers/registries.d/$IMAGE_NAME.yaml"
+# shellcheck disable=SC2086 # one argument per flavor
+bash /ctx/registries.sh / /etc/containers/policy.json $FLAVORS

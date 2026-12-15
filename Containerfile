@@ -11,14 +11,14 @@ RUN dnf -y install --setopt=install_weak_deps=False shim-x64 && \
 # copying them into the final image. Only the chosen flavor's folder is included, as /flavor.
 FROM scratch AS ctx
 ARG FLAVOR
-COPY build.sh settings.env /
+COPY build.sh settings.env registries.sh /
 COPY base /base
 COPY flavors/${FLAVOR} /flavor
 COPY apps /apps
 COPY finish /finish
 COPY system_files /system_files
 COPY secureboot/MOK.crt /secureboot/
-# The public key installed systems check updates against (base/04settings.sh)
+# The public key installed systems check updates against (registries.sh)
 COPY cosign.pub /
 COPY --from=shim /shim /shim
 

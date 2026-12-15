@@ -20,6 +20,7 @@ Everything is installed at build time: nothing on the running system updates its
 |---|---|
 | `settings.env` | Your values: image name, registry, language, keyboard, timezone |
 | `Containerfile` | Builds bootc, then the image |
+| `registries.sh` | The home registry over HTTP, and the rule that our images must be signed. Used by the image and the installer |
 | `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, then the settings from `settings.env` and the rule that updates must be signed |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos. Only run if a flavor's `02apps.sh` lists them |

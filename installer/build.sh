@@ -10,7 +10,8 @@ set -a
 source /src/settings.env
 set +a
 
-pacman -Syu --noconfirm --needed archiso jq
+# containers-common: its policy.json is what registries.sh starts from
+pacman -Syu --noconfirm --needed archiso jq containers-common
 
 # --- The profile, with the values from settings.env filled in ---
 profile=/profile
@@ -19,50 +20,23 @@ grep -rl '@IMAGE_NAME@' "$profile" | xargs sed -i "s|@IMAGE_NAME@|$IMAGE_NAME|g"
 
 etc="$profile/airootfs/etc"
 
+# Every flavor: a folder in flavors/, except the template
+flavors=()
+for dir in /src/flavors/*/; do
+    flavor=$(basename "$dir")
+    [[ "$flavor" == template ]] || flavors+=("$flavor")
+done
+
 # Console keyboard and font: the same as the installed system's initramfs, so a disk passphrase
 # is typed the same way at install and at unlock
 printf 'KEYMAP=%s\nFONT=%s\n' "$CONSOLE_KEYMAP" "$CONSOLE_FONT" > "$etc/vconsole.conf"
 
-# A plain HTTP registry: let podman in the live system pull from it (as base/04settings.sh)
-if [[ "$REGISTRY_INSECURE" == "true" ]]; then
-    install -Dm644 /dev/stdin "$etc/containers/registries.conf.d/50-local-registry.conf" <<EOF
-[[registry]]
-location = "$REGISTRY"
-insecure = true
-EOF
-fi
-
-# Signed images only, as on the installed system (base/04settings.sh): podman in the live system
-# refuses our images unless they're signed with the key in cosign.pub. Every image in the home
-# registry, and each flavor's repository on ghcr.io. Under its own name: containers-common owns
-# policy.json, and pacman refuses to install over a file that's already there. The installer copies
-# it over policy.json before it pulls.
-keypath=/usr/share/pki/containers/$IMAGE_NAME.pub
-install -Dm644 /src/cosign.pub "$profile/airootfs$keypath"
-owner=${GITHUB_REPO%%/*}
-scopes=()
-if [[ -n "$REGISTRY" ]]; then
-    scopes+=("$REGISTRY")
-fi
-for dir in /src/flavors/*/; do
-    flavor=$(basename "$dir")
-    [[ "$flavor" == template ]] && continue
-    scopes+=("ghcr.io/${owner,,}/${IMAGE_NAME,,}-${flavor,,}")
-done
-# Arch's stock policy.json (accept everything else), plus our rules
-policy='{"default": [{"type": "insecureAcceptAnything"}],
-         "transports": {"docker-daemon": {"": [{"type": "insecureAcceptAnything"}]}}}'
-for scope in "${scopes[@]}"; do
-    policy=$(jq --arg scope "$scope" --arg key "$keypath" '.transports.docker[$scope] = [{
-            type: "sigstoreSigned", keyPath: $key, signedIdentity: {type: "matchRepository"}}]' <<<"$policy")
-done
-install -Dm644 /dev/stdin "$etc/containers/$IMAGE_NAME-policy.json" <<<"$policy"
-{
-    echo "docker:"
-    for scope in "${scopes[@]}"; do
-        printf '  %s:\n    use-sigstore-attachments: true\n' "$scope"
-    done
-} | install -Dm644 /dev/stdin "$etc/containers/registries.d/$IMAGE_NAME.yaml"
+# Our registries, the same rules as the installed system (registries.sh, also used by
+# base/04settings.sh): plain HTTP for the home registry if REGISTRY_INSECURE=true, and only images
+# signed with the key in cosign.pub. The policy goes under its own name: containers-common owns
+# policy.json, and pacman refuses to install over a file that's already there. The installer
+# copies it over policy.json before it pulls.
+bash /src/registries.sh "$profile/airootfs" "/etc/containers/$IMAGE_NAME-policy.json" "${flavors[@]}"
 
 # The installer's settings and image list: every flavor (a folder in flavors/, except template),
 # each from the registry in settings.env and from ghcr.io, where GitHub Actions pushes it. The
@@ -72,9 +46,7 @@ ghcr=${ghcr,,}
 {
     printf 'IMAGE_NAME=%q\n' "$IMAGE_NAME"
     echo 'IMAGES=('
-    for dir in /src/flavors/*/; do
-        flavor=$(basename "$dir")
-        [[ "$flavor" == template ]] && continue
+    for flavor in "${flavors[@]}"; do
         case "$flavor" in
             kde) title="KDE Plasma" ;;
             gnome) title="GNOME" ;;
