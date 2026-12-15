@@ -263,8 +263,8 @@ rm -rf "$scratch/containers" "$scratch/tmp"
 umount "$scratch"
 rmdir "$scratch"
 # Give the downloaded image's space back to the SSD (also through LUKS, opened with discards).
-# A disk without TRIM support fails here, and that's fine
-fstrim /mnt 2>/dev/null || true
+# A disk without TRIM support fails here, and that's fine: say so instead of stopping
+fstrim -v /mnt || echo "No TRIM on this disk (fine, the install is done)"
 cleanup
 sync
 
