@@ -260,33 +260,3 @@ check:
 [group('GitHub Actions')]
 image_name flavor=default_flavor:
     @echo "{{ image(flavor) }}"
-
-[group('GitHub Actions')]
-generate-default-tag:
-    @echo "{{ default_tag }}"
-
-# List the tags to publish an image as
-[group('GitHub Actions')]
-generate-build-tags image=image(default_flavor) tag=default_tag:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    date=$(date +%Y%m%d)
-    tags="$date {{ tag }} {{ tag }}-$date"
-    if [[ -z "$(git status -s)" ]]; then
-        sha=$(git rev-parse --short HEAD)
-        tags="{{ tag }}-$sha {{ tag }}-$date-$sha $date-$sha $tags"
-    fi
-    echo "$tags"
-
-# Replace an image's tags with new ones
-[group('GitHub Actions')]
-tag-images image=image(default_flavor) tag=default_tag tags="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # Before untagging: with no new tags the image would be left without any
-    [[ "{{ tags }}" == *[![:space:]]* ]] || { echo "tag-images: no tags given" >&2; exit 1; }
-    id=$(podman inspect --format '{{{{.Id}}' "{{ image }}:{{ tag }}")
-    podman untag "$id"
-    for tag in {{ tags }}; do
-        podman tag "$id" "{{ image }}:$tag"
-    done

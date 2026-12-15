@@ -5,9 +5,6 @@ on:
     - cron: '05 10 * * *'  # 10:05am UTC everyday
   workflow_dispatch:
 
-env:
-  IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
@@ -40,121 +37,52 @@ jobs:
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
 
       - name: Check Just Syntax
-        shell: bash
-        run: |
-          just check
+        run: just check
 
-      - name: Image Name
-        id: image-name
-        run: |
-          IMAGE=$(just image_name ${{ matrix.flavor }})
-
-          echo "IMAGE=${IMAGE}" >> $GITHUB_ENV
-
-      - name: Default Tag
-        id: gen-default-tag
-        run: |
-          DEFAULT_TAG=$(just generate-default-tag)
-
-          echo "DEFAULT_TAG=${DEFAULT_TAG}" >> $GITHUB_ENV
-
-      - name: Prepare environment
-        run: |
-          # Lowercase the image uri https://github.com/macbre/push-to-ghcr/issues/12
-          echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
-          echo "IMAGE=${IMAGE,,}" >> ${GITHUB_ENV}
-
-      # Before the build: "sudo just" leaves just's temporary folder owned by root, so a just
-      # recipe with a script (like this one) can't run as the normal user after it
-      - name: Generate Build Tags
-        id: gen-build-tags
-        run: |
-          alias_tags="$(just generate-build-tags \
-                        ${IMAGE} \
-                        ${DEFAULT_TAG})"
-
-          echo "Tags for this Action..."
-          echo "${alias_tags}"
-          echo "alias_tags=${alias_tags}" >> $GITHUB_OUTPUT
-
-      # This actually builds the container image
       - name: Build Image
-        id: build-image
         env:
           # For the GitHub API calls in the build (latest releases): anonymous ones share a
           # small limit per IP with everyone else on the runner's address
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The Secure Boot signing key (secureboot/MOK.key). Without the secret the image is unsigned
           MOK_KEY: ${{ secrets.MOK_KEY }}
-        run: |
-          sudo -E $(command -v just) build \
-            ${{ matrix.flavor }} \
-            ${DEFAULT_TAG}
+        run: sudo -E $(command -v just) build ${{ matrix.flavor }}
 
       # Split the image into content-based layers (one per pacman package where possible)
-      # for smaller updates
-      # Then the signed UKI (just uki, Containerfile.uki), which has to come after rechunking
-      - name: Rechunk with Chunkah
-        id: rechunk
+      # for smaller updates, then the signed UKI (just uki), which has to come after rechunking
+      - name: Rechunk and UKI
         env:
           MOK_KEY: ${{ secrets.MOK_KEY }}
-        run: |
-          sudo -E $(command -v just) rechunk \
-            ${{ matrix.flavor }} \
-            ${DEFAULT_TAG}
+        run: sudo -E $(command -v just) rechunk ${{ matrix.flavor }}
 
-      - name: Tag Image
-        id: tag-images
-        env:
-          ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
-        run: |
-          sudo -E $(command -v just) tag-images \
-            "${IMAGE}" \
-            "${DEFAULT_TAG}" \
-            "${ALIAS_TAGS}"
-
-      # These `if` statements are so that pull requests for your custom images do not make it publish any packages under your name without you knowing
-      # They also check if the runner is on the default branch so that things like the merge queue (if you enable it), are going to work
+      # Only main publishes: a manual run on another branch stops after the build
       - name: Login to GitHub Container Registry
+        if: github.ref == 'refs/heads/main'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push To GHCR
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        id: push-image
-        env:
-          ALIAS_TAGS: ${{ steps.gen-build-tags.outputs.alias_tags }}
-        run: |
-          set -euox pipefail
-          for tag in ${ALIAS_TAGS}; do
-            sudo -E podman push --format oci --digestfile=/tmp/digestfile ${IMAGE}:${tag} ${IMAGE_REGISTRY}/${IMAGE}:${tag}
-          done
-
-          digest=$(< /tmp/digestfile)
-
-          echo "digest=${digest}" >> $GITHUB_OUTPUT
-
-      # This section is optional and only needs to be enabled if you plan on distributing
-      # your project for others to consume. You will need to create a public and private key
-      # using Cosign and save the private key as a repository secret in Github for this workflow
-      # to consume. For more details, see docs/security.md (Your own keys).
+      # v2: v3's signatures can't be read by podman and bootc yet
+      # (https://github.com/containers/container-libs/issues/388). Your own keys: docs/security.md
       - name: Install Cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        # https://github.com/containers/container-libs/issues/388
         with:
           cosign-release: 'v2.6.3'
 
-      - name: Sign container image
-        id: sign-image
-        if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      # The same tags as "just push" to the home registry: latest and today's date (drydock lists
+      # the dated ones). ghcr.io names are lowercase. Both tags are the same image, so one
+      # signature covers them.
+      - name: Push and sign
+        if: github.ref == 'refs/heads/main'
         env:
-          COSIGN_EXPERIMENTAL: false
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
-          DIGEST: ${{ steps.push-image.outputs.digest }}
         run: |
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY ${IMAGE_REGISTRY}/${IMAGE}@${DIGEST}
+          set -euo pipefail
+          image=$(just image_name ${{ matrix.flavor }})
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${image,,}"
+          for tag in latest "$(date +%Y%m%d)"; do
+            sudo podman push --format oci --digestfile=/tmp/digestfile "localhost/$image:latest" "$repo:$tag"
+          done
+          cosign sign -y --key env://COSIGN_PRIVATE_KEY "$repo@$(< /tmp/digestfile)"
