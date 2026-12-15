@@ -18,6 +18,7 @@
     "tray",
     "pulseaudio",
     "network",
+    "cpu#freq",
     "cpu",
     "memory",
     "power-profiles-daemon",
@@ -77,6 +78,12 @@
   },
   "cpu": {
     "format": "  {usage}%",
+    "interval": 3,
+    "on-click": "missioncenter"
+  },
+  "cpu#freq": {
+    "format": "󰓅  {max_frequency:.1f} GHz",
+    "tooltip": false,
     "interval": 3,
     "on-click": "missioncenter"
   },

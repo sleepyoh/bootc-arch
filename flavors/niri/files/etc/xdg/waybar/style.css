@@ -78,6 +78,7 @@ window#waybar {
 #network { color: #7dcfff; }
 #network.disconnected { color: #f7768e; }
 #cpu { color: #9ece6a; }
+#cpu.freq { color: #73daca; }
 #memory { color: #e0af68; }
 #power-profiles-daemon { color: #7aa2f7; }
 #power-profiles-daemon.performance { color: #f7768e; }

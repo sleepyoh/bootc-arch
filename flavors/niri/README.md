@@ -13,7 +13,7 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | Piece | What |
 |---|---|
 | Login | greetd + tuigreet on tty1 |
-| Bar | waybar: workspaces, window title, clock, tray, volume, network, CPU, memory, power profile, turbo, battery, notifications, power |
+| Bar | waybar: workspaces, window title, clock, tray, volume, network, CPU speed (fastest core), CPU, memory, power profile, turbo, battery, notifications, power |
 | Launcher, menus | fuzzel |
 | Notifications | swaync (Mod+N opens its panel) |
 | Volume/brightness pop-ups | swayosd |
