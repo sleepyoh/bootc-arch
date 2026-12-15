@@ -22,6 +22,7 @@ set -ouex pipefail
 #bash /ctx/apps/drydock.sh
 
 # Other apps
+#bash /ctx/apps/virtmanager.sh
 #bash /ctx/apps/pcsx2.sh
 #bash /ctx/apps/mindustry.sh
 #bash /ctx/apps/obsvkcapture.sh # needs obs-studio, from the list at the top
