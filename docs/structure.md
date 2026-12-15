@@ -57,7 +57,8 @@ Each file explains itself at the top. The ones that matter most:
 | A new flavor | Copy `flavors/template/` to `flavors/<name>/` and fill it in |
 
 An app that isn't in the Arch repos gets its own script in `apps/` that fetches the latest upstream
-release (see `pcsx2.sh`) or builds it from source.
+release (see `pcsx2.sh`) or builds it from source. One with a PKGBUILD needs one line: `apps/makepkg.sh`
+builds and installs it (see `drydock.sh`).
 
 My own apps in `apps/` (Stresser, blacksail, Cryo Shade, drydock) are built from their GitHub repos.
 Keep or drop them in your flavor's `02apps.sh`. Leave drydock out: it only works with my setup.
