@@ -18,10 +18,8 @@ pacman -S --noconfirm \
 # My own apps. Each script installs what its app needs
 bash /ctx/apps/stresser.sh
 bash /ctx/apps/blacksail.sh
-#bash /ctx/apps/cryoshade.sh
 bash /ctx/apps/drydock.sh
 
 # Other apps
 bash /ctx/apps/pcsx2.sh
-#bash /ctx/apps/mindustry.sh
 bash /ctx/apps/obsvkcapture.sh # needs obs-studio, from the list at the top
