@@ -14,8 +14,8 @@ set -ouex pipefail
 #   /usr/bin/niri-grid               quarter tiling (Mod+G)
 #   /usr/bin/niri-turbo              the bar's turbo button
 #   /usr/lib/tmpfiles.d/niri-turbo.conf  CPU turbo off at boot, wheel may turn it on
+# (git keeps the scripts executable, and cp -a keeps that)
 cp -avf /ctx/flavor/files/. /
-chmod 755 /usr/bin/niri-power-menu /usr/bin/niri-grid /usr/bin/niri-turbo
 
 # Stop on a mistake in niri's config, instead of finding out at the first login
 niri validate --config /etc/niri/config.kdl

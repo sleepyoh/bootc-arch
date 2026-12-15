@@ -73,7 +73,3 @@ rm -f /usr/share/applications/qv4l2.desktop \
 # /run is empty at boot anyway; tmpfiles.d recreates what's needed.
 # .containerenv and secrets are mounted by podman, so leave them.
 find /run -mindepth 1 -maxdepth 1 ! -name .containerenv ! -name secrets -exec rm -rf {} +
-
-# Not needed: /tmp is a tmpfs mount in the Containerfile, so it never ends up in the image.
-# Uncomment if that mount is ever removed.
-#rm -rf /tmp/*
