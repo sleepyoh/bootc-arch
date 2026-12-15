@@ -31,11 +31,9 @@ done
 # is typed the same way at install and at unlock
 printf 'KEYMAP=%s\nFONT=%s\n' "$CONSOLE_KEYMAP" "$CONSOLE_FONT" > "$etc/vconsole.conf"
 
-# Our registries, the same rules as the installed system (registries.sh, also used by
-# base/04settings.sh): plain HTTP for the home registry if REGISTRY_INSECURE=true, and only images
-# signed with the key in cosign.pub. The policy goes under its own name: containers-common owns
-# policy.json, and pacman refuses to install over a file that's already there. The installer
-# copies it over policy.json before it pulls.
+# Our registries and signed images only, the same rules as the installed system (registries.sh).
+# The policy under its own name: containers-common owns policy.json, and pacman won't install over
+# it. The installer copies it over policy.json when it starts.
 bash /src/registries.sh "$profile/airootfs" "/etc/containers/$IMAGE_NAME-policy.json" "${flavors[@]}"
 
 # The installer's settings and image list: every flavor (a folder in flavors/, except template),

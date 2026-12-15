@@ -36,8 +36,8 @@ jobs:
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
 
-      # The stick's own Secure Boot key, for installer/secureboot.sh (not the images' MOK_KEY: the
-      # script says why). Without the secret the ISO is unsigned
+      # The stick's own Secure Boot key, for installer/secureboot.sh (not the images' MOK_KEY:
+      # installer/README.md says why). Without the secret the ISO is unsigned
       - name: Secure Boot key
         env:
           INSTALLER_KEY: ${{ secrets.INSTALLER_KEY }}

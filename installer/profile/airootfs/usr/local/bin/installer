@@ -73,10 +73,8 @@ names=()
 for entry in "${IMAGES[@]}"; do names+=("${entry%%|*}"); done
 PS3="> "
 # The list is made from flavors/, not from what's pushed: check the image is there, and signed,
-# before anything is erased. skopeo, not podman: podman's store isn't usable before the target disk is.
-# skopeo has no check-only mode, so it copies to a registry that doesn't exist (127.0.0.1:1). It
-# checks the signature before it copies anything, so a signed image gets as far as the first layer
-# and fails on that address, with nothing downloaded; an unsigned one is rejected before that.
+# before anything is erased: skopeo copies it to a registry that doesn't exist (127.0.0.1:1), which
+# a signed image reaches and an unsigned one doesn't (why this way: README.md, Signed images only).
 # This reads skopeo's error text ("Source image rejected"). If a newer skopeo words it differently,
 # an unsigned image shows as "Could not find it" instead: still refused, and podman pull checks again.
 while true; do
@@ -214,9 +212,8 @@ if ! podman pull "$image"; then
     die "Could not download $image. If podman says a signature is missing or invalid, it isn't a
 signed build of this project (changed since the check at the start): nothing was installed."
 fi
-# A signed UKI (just uki) has its kernel command line built in, the same on every computer, and
-# bootc refuses --karg for it. The initramfs then finds the root partition by its type and
-# unlocks it (systemd-gpt-auto-generator). Images without one need rd.luks.name.
+# A signed UKI takes no --karg: its initramfs finds the root by partition type and unlocks it.
+# Images without one need rd.luks.name (README.md, Encryption).
 uki=false
 if podman run --rm --network none "$image" sh -c 'ls /boot/EFI/Linux/*.efi' >/dev/null 2>&1; then
     uki=true

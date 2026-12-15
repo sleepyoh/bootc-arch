@@ -24,9 +24,7 @@ iso:
         -e HOST_UID="$(id -u)" -e GITHUB_ACTIONS="${GITHUB_ACTIONS:-}" quay.io/archlinux/archlinux:latest bash /src/installer/build.sh
 
 # Make the stick's own Secure Boot key pair: secureboot/installer.key (secret, gitignored) and
-# installer.crt (commit it). Not the system's key (MOK.key): the stick logs in root by itself, so if
-# it were signed with the system's key, it would measure the same Secure Boot state (PCR 7) as the
-# installed system, and could unlock a disk enrolled in the TPM without a PIN
+# installer.crt (commit it). Never the system's MOK.key: README.md (Secure Boot) says why
 key:
     #!/usr/bin/env bash
     set -euo pipefail

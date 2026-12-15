@@ -4,10 +4,8 @@ set -ouex pipefail
 # Secure Boot: shim, and systemd-boot signed with our key. After every package, so nothing
 # replaces systemd-boot unsigned afterwards.
 #
-# A PC with Secure Boot on only starts what Microsoft signed. shim is: Fedora's copy, from the shim
-# stage in the Containerfile. It starts systemd-boot, signed here with our own key, once that key is
-# in shim's own list (MOK, enrolled once per PC). install-shim puts shim on the EFI partition.
-# systemd-boot then starts the signed UKI, which just uki makes after rechunking (Containerfile.uki).
+# The chain (shim, systemd-boot, UKI) is in docs/security.md. shim is Fedora's, from the shim stage
+# in the Containerfile; install-shim puts it on the EFI partition.
 #
 # The kernel is deliberately NOT signed on its own. The UKI's signature covers the kernel, the
 # initramfs and the command line with the composefs digest, together. A kernel signed by itself

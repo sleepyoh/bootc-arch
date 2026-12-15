@@ -33,9 +33,8 @@ EOF
 # Timezone. Without it, systemd-firstboot asks for one on the console at first boot
 ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
 
-# Our registries: plain HTTP for the home registry if REGISTRY_INSECURE=true, and updates only
-# when they're signed with the key in cosign.pub (registries.sh, shared with the installer).
-# Every flavor's name comes from the FLAVORS build arg: the build only has its own folder.
+# Our registries and signed updates (registries.sh, shared with the installer). Every flavor's
+# name comes from the FLAVORS build arg: the build only has its own folder.
 : "${FLAVORS:?No flavor list: build with just build}"
 # shellcheck disable=SC2086 # one argument per flavor
 bash /ctx/registries.sh / /etc/containers/policy.json $FLAVORS

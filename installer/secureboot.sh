@@ -1,25 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-# Makes the ISO start with Secure Boot on, the same way as the installed system: shim (signed by
-# Microsoft) starts systemd-boot, which starts a UKI, both signed with the stick's own key
-# (secureboot/installer.key, made by "just installer::key"). Repacks the ISO mkarchiso made, as the Arch wiki describes ("Unified
-# Extensible Firmware Interface/Secure Boot", ISO repacking): the files are replaced both in the
-# EFI partition, which firmware boots, and in the ISO 9660 file system.
-#
-# The UKI holds the live system's kernel, initramfs and command line, signed together. The kernel
-# is not signed on its own: it would boot with any initramfs (see finish/03secureboot.sh). One boot
-# entry, which also writes to the serial port (the command line can't be changed at boot, so the
-# separate entry for VM tests is folded into this one).
-#
-# Its own key, not the system's (MOK.key): the stick logs in root by itself. PCR 7 records which
-# certificate approved the boot, not what booted, so a stick signed with the system's key gives the
-# same PCR 7 as the installed system, and from its root shell the TPM unlocks a disk enrolled
-# without a PIN (tested: replay the os-separator into PCR 0 and 7, then systemd-cryptsetup attach).
-# With its own certificate, PCR 7 differs and the TPM refuses.
-#
-# On a PC that doesn't know the keys yet, shim opens MokManager: "Enroll key from disk", then
-# installer.cer on the stick to start it, and MOK.cer, for the installed system, the same way.
+# Makes the ISO start with Secure Boot on: shim, then systemd-boot and one UKI (the live system's
+# kernel, initramfs and command line), signed with the stick's own key, secureboot/installer.key.
+# installer/README.md (Secure Boot) explains the steps, and why it isn't the system's key.
 #
 # Runs in build.sh's container, after mkarchiso: secureboot.sh <ISO> <folder with Fedora's shim>
 
