@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Not an app: builds and installs a package from a PKGBUILD in a git repo (fetched fresh every
 # build), for the app scripts that build one. pacman owns the files and installs its dependencies.

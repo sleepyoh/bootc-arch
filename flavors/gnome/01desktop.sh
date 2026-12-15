@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Minimal GNOME, hand-picked: shell, login screen, settings, terminal,
 # file manager. gnome-session, gnome-settings-daemon and xdg-desktop-portal-gnome come with these.

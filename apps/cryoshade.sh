@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Cryo Shade (my own settings program for the Cryo Shade mouse), built from the PKGBUILD in its
 # GitHub repo, which packages the latest commit. The package includes the udev rule that lets

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # base-devel: the usual build tools (makepkg needs them).
 # zram-generator: compressed swap in RAM (config in system_files/usr/lib/systemd/zram-generator.conf).

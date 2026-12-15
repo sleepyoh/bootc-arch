@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Runs inside the image build. /ctx is the repo, with the chosen flavor's folder as /ctx/flavor
 # (see the Containerfile).

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Apply settings.env: language, keyboard, timezone and the registries installs update from.
 # build.sh has already loaded the settings into the environment.

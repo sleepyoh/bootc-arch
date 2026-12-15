@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # obs-vkcapture (OBS game capture for Vulkan/OpenGL games) and its 32-bit hook
 # (lib32-obs-vkcapture, from the same PKGBUILD), built from the AUR. Exception to "AUR last":

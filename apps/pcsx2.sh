@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # PCSX2 from its official AppImage (latest GitHub release), not in the Arch repos.
 # Extracted into /usr/lib so it runs without FUSE.

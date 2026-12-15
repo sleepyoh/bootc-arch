@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Remove menu entries for KDE programs that stay installed but clutter the menu.
 # KWrite (part of the kate package; Kate stays in the menu):

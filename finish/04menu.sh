@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Remove menu entries for programs that stay installed but clutter the menu, in every flavor.
 # After the flavor's packages, so the files are there (rm -f skips the ones a flavor doesn't have).

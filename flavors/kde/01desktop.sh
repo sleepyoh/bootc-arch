@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Minimal Plasma, hand-picked: shell, settings, terminal, file manager
 pacman -S --noconfirm \

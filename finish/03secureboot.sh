@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Secure Boot: shim, and systemd-boot signed with our key. After every package, so nothing
 # replaces systemd-boot unsigned afterwards.

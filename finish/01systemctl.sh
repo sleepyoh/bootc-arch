@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-set -euox pipefail
+set -euxo pipefail
 
 # Enable services. Arch enables almost nothing by default, so everything needed is listed here.
 # The login screen is enabled by the flavor.

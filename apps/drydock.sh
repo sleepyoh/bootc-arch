@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # drydock (my own update app for this image), built from the PKGBUILD in its GitHub repo, which
 # packages the latest commit.

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Graphical apps from the Arch repos, then my own apps from apps/.
 # After the desktop, so pacman uses what it already has instead of picking something else.

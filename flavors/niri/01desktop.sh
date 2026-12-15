@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # niri, a scrollable-tiling Wayland compositor, with a small hand-picked desktop around it.
 # Everything from the Arch repos. The look and the keys are in files/ (03config.sh).

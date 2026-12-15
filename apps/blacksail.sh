@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # blacksail (my own Wine prefix manager on umu-launcher and GE-Proton, replaces Bottles), built
 # from the PKGBUILD in its GitHub repo, which packages the latest commit.

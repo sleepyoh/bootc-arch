@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Runs before any apps or desktop, so pacman finds these installed instead of picking another
 # package that provides the same thing (e.g. pipewire-jack, not jack2, provides "jack").

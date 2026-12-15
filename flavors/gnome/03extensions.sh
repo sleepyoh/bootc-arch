@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Dash to Dock and Blur My Shell, not in the Arch repos: the latest release of each from GitHub,
 # the same zip extensions.gnome.org serves. Installed for all users, but off until turned on

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Build the initramfs next to the kernel, where bootc looks for it. Its settings are in
 # system_files/usr/lib/dracut/dracut.conf.d/30-bootc-arch.conf.

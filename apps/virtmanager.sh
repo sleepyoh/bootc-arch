@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # virt-manager for VMs, with QEMU and UEFI firmware (it doesn't pull them in itself).
 # dnsmasq runs the default NAT network, swtpm gives VMs a TPM.

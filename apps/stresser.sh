@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Stresser (my own CPU/GPU stress test and monitor), built from the PKGBUILD in its GitHub repo,
 # which packages the latest commit against the image's current Qt (qt6-base, its dependency).

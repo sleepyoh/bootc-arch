@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # Mindustry from its official GitHub release (latest Mindustry.jar), run with system Java
 URL=$(curl -fsSL -H "@$GITHUB_AUTH" https://api.github.com/repos/Anuken/Mindustry/releases/latest \

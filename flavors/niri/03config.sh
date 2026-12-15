@@ -1,5 +1,5 @@
 #!/bin/bash
-set -ouex pipefail
+set -euxo pipefail
 
 # The niri setup: copy files/ (this flavor's own config files) into the image root.
 # All of it is system-wide, so every user gets it, and a user's own file in ~/.config wins:
