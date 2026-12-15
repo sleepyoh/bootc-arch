@@ -3,7 +3,7 @@
 // (niri reloads it as soon as it's saved).
 // Full reference: https://niri-wm.github.io/niri/Configuration:-Introduction
 //
-// Colors: background #0f1117, text #e6e9ef, Arch blue #1793d1, violet #bb9af7
+// Colors: background #0f1117, text #e6e9ef, Arch blue #1793d1, violet #bb9af7, window borders #4c566a (focused) and #1e2029
 
 input {
     keyboard {
@@ -24,7 +24,8 @@ input {
 }
 
 layout {
-    gaps 12
+    // No gaps: windows sit edge to edge, so no strips of wallpaper show between them
+    gaps 0
     // Columns stay snapped to the screen edges, so two half-width windows sit side by side.
     // Not "on-overflow": at fractional scales (1.25, for example) two halves overflow by less than
     // a pixel, and niri then centered every window, so only one showed at a time.
@@ -39,14 +40,18 @@ layout {
     }
     default-column-width { proportion 0.5; }
 
+    // No focus ring: it's drawn in the gap, so with no gap it would lie on the next window
     focus-ring {
-        width 3
-        active-gradient from="#1793d1" to="#bb9af7" angle=45
-        inactive-color "#2a2e3d"
+        off
     }
 
+    // A quiet border on every window instead, drawn inside the window's own space.
+    // The focused one is slate gray, the others nearly black.
     border {
-        off
+        on
+        width 2
+        active-color "#4c566a"
+        inactive-color "#1e2029"
     }
 
     shadow {
@@ -60,8 +65,8 @@ layout {
     tab-indicator {
         width 4
         gap 6
-        active-gradient from="#1793d1" to="#bb9af7" angle=180
-        inactive-color "#2a2e3d"
+        active-color "#4c566a"
+        inactive-color "#1e2029"
     }
 
     insert-hint {
@@ -73,7 +78,7 @@ overview {
     zoom 0.45
 }
 
-// Ask apps to leave out their own title bars: niri draws the rounded corners and the ring
+// Ask apps to leave out their own title bars: niri draws the rounded corners and the border
 prefer-no-csd
 
 cursor {
@@ -116,9 +121,9 @@ animations {
     }
 }
 
-// Rounded corners on every window
+// Slightly rounded corners on every window
 window-rule {
-    geometry-corner-radius 12
+    geometry-corner-radius 6
     clip-to-geometry true
 }
 
