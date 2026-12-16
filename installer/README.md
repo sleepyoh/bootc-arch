@@ -106,7 +106,8 @@ change are still signed with `MOK.key`: don't keep them.
 
 - **Real hardware** (three computers, all encrypted): installs from this ISO, with Secure Boot off
   and from the signed stick with it on; `bootc upgrade` and `bootc switch` between flavors;
-  `secureboot-enroll` on a signed install made with Secure Boot off.
+  `secureboot-enroll` on a signed install made with Secure Boot off; an install over Wi-Fi
+  (`nmtui` from the installer) from ghcr.io.
 - **VMs**: installs from your registry and from ghcr.io, with and without encryption; the image
   check refusing a tag that isn't there; Secure Boot with Fedora's OVMF, which has Microsoft's keys
   (`edk2-ovmf`'s `OVMF_CODE_4M.secboot`; Arch's OVMF has none, so `just installer::vm` runs with
@@ -118,8 +119,6 @@ change are still signed with `MOK.key`: don't keep them.
   the same PCR 0 and 7, and without a PIN its root shell unlocked the disk. With `tpm-enroll`'s PIN:
   the boot asks for the PIN, a wrong one is asked again, the stick gets nothing without it, three
   wrong guesses put the TPM in lockout (then even the right PIN fails and the passphrase is asked).
-
-Not tested yet: Wi-Fi (`nmtui`) in the installer.
 
 ## Encryption
 
@@ -157,7 +156,9 @@ both times.
   writes to it afterwards. Instead the installer trims and unmounts at the end, which does the same.
 - **Encrypted disks are opened with `--allow-discards --persistent`.** The flag is saved in the
   LUKS2 header, so every unlock passes TRIM through: the trim at the end works, and so does the
-  installed system's weekly `fstrim.timer` (without it, both failed quietly). Older installs:
+  installed system's weekly `fstrim.timer` (without it, both failed quietly). The trim at the
+  end stops after a minute: on a worn Samsung 960 EVO it ran for over ten minutes with nothing on
+  screen, and `fstrim.timer` finishes it later anyway. Older installs:
   `sudo cryptsetup --allow-discards --persistent refresh root` once. Check with
   `sudo fstrim -v /sysroot` (the ext4 root; `/` is the read-only composefs mount).
 - **The live system runs systemd-timesyncd**, and the installer waits up to 15 s for the clock

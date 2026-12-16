@@ -263,8 +263,11 @@ rm -rf "$scratch/containers" "$scratch/tmp"
 umount "$scratch"
 rmdir "$scratch"
 # Give the downloaded image's space back to the SSD (also through LUKS, opened with discards).
-# A disk without TRIM support fails here, and that's fine: say so instead of stopping
-fstrim -v /mnt || echo "No TRIM on this disk (fine, the install is done)"
+# A disk without TRIM support fails here, and that's fine: say so instead of stopping. Some SSDs
+# take many minutes to trim a whole disk (a worn Samsung 960 EVO did), so stop after a minute:
+# the installed system's weekly fstrim.timer finishes the job
+echo "Trimming the disk (TRIM), at most a minute ..."
+timeout 60 fstrim -v /mnt || echo "No TRIM, or it took too long (fine, the install is done)"
 cleanup
 sync
 
