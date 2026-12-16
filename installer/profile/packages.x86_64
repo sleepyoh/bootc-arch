@@ -17,3 +17,5 @@ skopeo
 cryptsetup
 dosfstools
 e2fsprogs
+# Debugging: sshd, installed but not started (README: The live system)
+openssh
