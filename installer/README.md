@@ -40,10 +40,7 @@ itself, and the installer opens `nmtui` for Wi-Fi when there's no connection.
 - **The live system** is a small Arch Linux built with [archiso](https://wiki.archlinux.org/title/Archiso)
   (`profile/`). tty1 logs in root and starts the installer. When it ends, a shell is left
   (`installer` starts it again). Ctrl+Alt+F2 is a second root shell, and the log is
-  `/var/log/installer.log`. For debugging over the network, sshd is installed but not started,
-  and it only takes keys: on tty2,
-  `mkdir -p /root/.ssh && curl https://github.com/<you>.keys > /root/.ssh/authorized_keys`, then
-  `systemctl start sshd`. Its host keys are new on every boot. It boots with `nomodeset`: the console stays on the firmware's
+  `/var/log/installer.log`. It boots with `nomodeset`: the console stays on the firmware's
   framebuffer, so the installer works even when a graphics driver (amdgpu) fails to start.
 - **`build.sh`** runs in a privileged Arch container (mkarchiso needs root and loop devices). It
   fills in the profile from `settings.env`, writes the installer's image list and runs mkarchiso.
