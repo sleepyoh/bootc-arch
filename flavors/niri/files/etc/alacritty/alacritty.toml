@@ -12,7 +12,7 @@ dynamic_title = true
 
 [font]
 normal = { family = "JetBrainsMono Nerd Font", style = "Regular" }
-size = 11.5
+size = 14
 
 [cursor]
 style = { shape = "Beam", blinking = "On" }
