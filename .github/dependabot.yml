@@ -1,0 +1,11 @@
+# The workflows' actions are pinned by commit. Once a month, Dependabot opens one pull request
+# that moves them all to their newest release (commit and version comment). Nothing else.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

@@ -9,6 +9,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: true
 
+# Read-only unless a job asks for more (build_push: packages, to push to ghcr.io)
+permissions:
+  contents: read
+
 jobs:
   # Every flavor: a folder in flavors/ (same as just build and the installer). A new flavor's
   # folder is enough, nothing to add here.
@@ -19,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: List flavors
         id: list
@@ -40,9 +46,11 @@ jobs:
       packages: write
 
     steps:
-      # These stage versions are pinned by https://github.com/renovatebot/renovate
+      # Actions are pinned by commit; Dependabot proposes updates (.github/dependabot.yml)
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Maximize build space
         uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
