@@ -17,7 +17,7 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | Launcher, menus | fuzzel |
 | Notifications | swaync (Mod+N opens its panel) |
 | Volume/brightness pop-ups | swayosd |
-| Lock, idle | swaylock, swayidle (lock after 10 min, screens off after 15) |
+| Lock, idle | swaylock, swayidle (lock after 20 min, screens off after 30) |
 | Wallpaper | swaybg, Arch's `archwave.png`, also behind the overview |
 | CPU turbo | Off at every boot (cooler and quieter, enough for browsing); the bar's button turns it on until the next boot |
 | Terminal | alacritty, running fish (the login shell stays bash) |

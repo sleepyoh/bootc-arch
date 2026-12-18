@@ -102,8 +102,8 @@ spawn-at-startup "swayosd-server"
 spawn-at-startup "nm-applet" "--indicator"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-sh-at-startup "wl-paste --watch cliphist store"
-// Lock after 10 minutes, screens off after 15, and lock before the machine sleeps
-spawn-sh-at-startup "swayidle -w timeout 600 'swaylock -f' timeout 900 'niri msg action power-off-monitors' before-sleep 'swaylock -f'"
+// Lock after 20 minutes, screens off after 30, and lock before the machine sleeps
+spawn-sh-at-startup "swayidle -w timeout 1200 'swaylock -f' timeout 1800 'niri msg action power-off-monitors' before-sleep 'swaylock -f'"
 
 // The list of important keys pops up at the first login; Mod+F1 shows it again
 hotkey-overlay {
