@@ -18,9 +18,9 @@ Run them from the repo root. Inside `installer/`, `just` finds this folder's jus
 and doesn't know the `installer::` prefix: there it's `just iso` and so on.
 
 GitHub Actions (`.github/workflows/iso.yml`) builds the ISO when `installer/`, `flavors/`,
-`secureboot/` or `settings.env` changes (the ISO holds the installer and the list of flavors, not
-the images), or by hand with "Run workflow". Each build replaces the repo's one `installer`
-release, with its `SHA256SUMS`.
+`secureboot/`, `settings.env`, `registries.sh` or `cosign.pub` changes (the ISO holds the installer
+and the list of flavors, not the images), or by hand with "Run workflow". Each build replaces the
+repo's one `installer` release, with its `SHA256SUMS`.
 
 Write the ISO to a USB stick (`dd if=<iso> of=/dev/sdX bs=4M oflag=direct status=progress`, or
 any image writer) and boot it. UEFI only. A signed stick works with Secure Boot on: the first boot
