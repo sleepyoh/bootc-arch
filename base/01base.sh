@@ -16,7 +16,7 @@ set -euxo pipefail
 # The three paths pacman.conf has under /var: DBPath, CacheDir and LogFile.
 for path in lib/pacman cache/pacman/pkg log/pacman.log; do
     mkdir -p "/usr/lib/sysimage/$(dirname "$path")"
-    mv -v "/var/$path" "/usr/lib/sysimage/$path"
+    mv "/var/$path" "/usr/lib/sysimage/$path"
 done
 # Uncomment those three lines in pacman.conf with the new paths
 sed -i -e "/= *\/var/ s/^#//" -e "s@= */var@= /usr/lib/sysimage@g" /etc/pacman.conf
