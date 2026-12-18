@@ -4,7 +4,7 @@ Four parts, each small:
 
 | Part | What it does |
 |---|---|
-| Secure Boot | Only boot files signed with this repo's key start |
+| Secure Boot | The system's boot files only start when signed with this repo's key |
 | Sealed image | The signature also covers the initramfs, the kernel command line and all of `/usr` |
 | LUKS + TPM with PIN | The disk is useless without the passphrase, or the TPM plus the PIN |
 | Signed updates | Machines only take images signed with this repo's key |
@@ -26,6 +26,11 @@ everything that key signs: in a fork, use [your own key](#your-own-keys).
 
 The stick has its own key (`installer.cer`) because it logs in root by itself: signed with the
 system's key, it could be used to unlock enrolled disks.
+
+Secure Boot doesn't stop other systems from starting: the firmware starts any Microsoft-signed
+loader (other distributions' shims), Fedora's shim also starts anything Fedora signs, and when a
+check fails, MokManager lets anyone at the keyboard enroll a key from a disk. They all start with a
+different PCR 7, so the TPM won't unlock the disk for them ([encryption](#encryption)).
 
 Unsigned builds (a fork without a key) need Secure Boot off and boot a plain kernel and initramfs.
 bootc can't move an installed system between unsigned and signed builds ("Conflicting boot types"):

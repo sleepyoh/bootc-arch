@@ -4,7 +4,7 @@ An Arch Linux [bootc](https://github.com/bootc-dev/bootc) image: the whole OS is
 built from a few small scripts, and a machine updates by pulling the next build. Based on the
 [bootcrew](https://github.com/bootcrew/mono) Arch image.
 
-- **Sealed**: with Secure Boot on, a machine only boots the system exactly as it was built.
+- **Sealed**: with Secure Boot on, the system only boots exactly as it was built.
 - **Encrypted**: the installer sets up LUKS2, and the TPM can unlock it with a PIN.
 - **Signed updates**: machines only accept images signed with this repo's key.
 
