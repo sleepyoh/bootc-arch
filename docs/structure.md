@@ -30,6 +30,7 @@ Everything is installed at build time: nothing on the running system updates its
 | `secureboot/` | The Secure Boot certificates. The private keys stay out of git |
 | `installer/` | The installer ISO ([its README](../installer/README.md)) |
 | `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |
+| `docs/upstream-notes.md` | Bugs and lessons worth reporting to bootc, systemd and others |
 
 ## system_files
 
