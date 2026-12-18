@@ -44,6 +44,7 @@ Each file explains itself at the top. The ones that matter most:
 | `usr/libexec/install-shim`, `usr/bin/secureboot-enroll` | Put shim on the EFI partition; enroll the key on a machine installed with Secure Boot off |
 | `usr/bin/tpm-enroll` | Lets the TPM unlock the disk with a PIN, or `--remove` it again |
 | `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot |
+| `usr/libexec/dedupe-enable-links` (+ its service) | Removes `/etc` copies of the image's enable links (machines installed before they moved to `/usr`) |
 | `etc/tmpfiles.d/` | Keeps systemd from creating `/home`, `/srv`, `/root` as folders: they're links into `/var` |
 
 ## Changing things
@@ -55,6 +56,7 @@ Each file explains itself at the top. The ones that matter most:
 | A flavor's desktop | `flavors/<name>/01desktop.sh` |
 | A flavor's apps | `flavors/<name>/02apps.sh`, which also picks the scripts from `apps/` |
 | Config files | `system_files/`, at their real path |
+| Services | `systemctl enable` in `finish/01systemctl.sh` (every flavor) or the flavor's scripts. The build moves the links to `/usr`, so on an installed system `systemctl disable` can't switch them off: `systemctl mask` can |
 | A new flavor | Copy a flavor's folder (`kde` is the most complete) to `flavors/<name>/` and change it |
 
 An app that isn't in the Arch repos gets its own script in `apps/` that fetches the latest upstream

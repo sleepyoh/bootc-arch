@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove /etc copies of the image's enable links
+Documentation=file:///usr/libexec/dedupe-enable-links
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/dedupe-enable-links
+
+[Install]
+WantedBy=multi-user.target
