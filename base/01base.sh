@@ -34,8 +34,10 @@ fi
 
 # Reinstall every package the container image came with: they were installed without their man
 # pages, docs and translations, and glibc without the locale files (generated in 04settings.sh).
-# A reinstall at the same version keeps any /etc file already changed (no .pacnew)
-pacman -Qq | pacman -Syu --noconfirm -
+# A reinstall at the same version keeps any /etc file already changed (no .pacnew).
+# Except archlinux-keyring (keys only, no docs): its install script runs pacman-key --populate,
+# which fails without the keyring's private key, and the container image leaves that out on purpose
+pacman -Qq | grep -vx archlinux-keyring | pacman -Syu --noconfirm -
 
 # Base system: kernel, firmware, bootc runtime dependencies and filesystem tools
 pacman -S --noconfirm \
