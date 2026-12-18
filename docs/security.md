@@ -68,7 +68,9 @@ after a few wrong tries. Use digits: the PIN is typed with the console keyboard 
 podman and bootc only accept this project's images when they're signed with the key in `cosign.pub`:
 everything in the home registry (`REGISTRY`) and the flavors on ghcr.io. Unsigned or tampered images
 are refused before download; the installer checks the same. Other images are unaffected. The rules
-are in `/etc/containers/policy.json`: edit it there if the key is ever replaced.
+are in `/usr/share/containers/policy.json`, part of the sealed image. A machine's own
+`/etc/containers/policy.json` overrides them, so normally there is none: if the key is ever
+replaced, put a copy with the new key there, and delete it once the machine runs the new images.
 
 Check a prebuilt image yourself (the signatures aren't in cosign's public transparency log, hence
 the last option):

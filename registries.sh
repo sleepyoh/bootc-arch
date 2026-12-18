@@ -9,7 +9,9 @@ set -euo pipefail
 #
 #   registries.sh <root> <policy file> <flavor>...
 #
-# Writes into <root>. The policy file is containers-common's policy.json plus our rules.
+# Writes into <root>. The policy file is containers-common's policy.json plus our rules. The other
+# files go to /usr/share/containers, where podman, skopeo and bootc read their defaults; a file of
+# the same name in /etc/containers overrides them.
 # Needs settings.env loaded (exported) and jq.
 
 root=$1
@@ -18,7 +20,7 @@ shift 2
 (($#)) || { echo "registries.sh: no flavors given" >&2; exit 1; }
 
 if [[ "$REGISTRY_INSECURE" == "true" ]]; then
-    install -Dm644 /dev/stdin "$root/etc/containers/registries.conf.d/50-local-registry.conf" <<EOF
+    install -Dm644 /dev/stdin "$root/usr/share/containers/registries.conf.d/50-local-registry.conf" <<EOF
 [[registry]]
 location = "$REGISTRY"
 insecure = true
@@ -41,7 +43,7 @@ for flavor in "$@"; do
 done
 
 # matchRepository: cosign signs the repository and digest, not the tag (latest, a date)
-json=$(cat /etc/containers/policy.json)
+json=$(cat /usr/share/containers/policy.json)
 for scope in "${scopes[@]}"; do
     json=$(jq --arg scope "$scope" --arg key "$keypath" '.transports.docker[$scope] = [{
             type: "sigstoreSigned", keyPath: $key, signedIdentity: {type: "matchRepository"}}]' <<<"$json")
@@ -54,4 +56,4 @@ install -Dm644 /dev/stdin "$root$policy" <<<"$json"
     for scope in "${scopes[@]}"; do
         printf '  %s:\n    use-sigstore-attachments: true\n' "$scope"
     done
-} | install -Dm644 /dev/stdin "$root/etc/containers/registries.d/$IMAGE_NAME.yaml"
+} | install -Dm644 /dev/stdin "$root/usr/share/containers/registries.d/$IMAGE_NAME.yaml"

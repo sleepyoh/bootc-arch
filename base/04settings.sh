@@ -37,4 +37,8 @@ ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
 # name comes from the FLAVORS build arg: the build only has its own folder.
 : "${FLAVORS:?No flavor list: build with just build}"
 # shellcheck disable=SC2086 # one argument per flavor
-bash /ctx/registries.sh / /etc/containers/policy.json $FLAVORS
+bash /ctx/registries.sh / /usr/share/containers/policy.json $FLAVORS
+# The rules live in /usr, sealed with the rest of the image. containers-common also ships its
+# default policy as /etc/containers/policy.json, which would override them: remove it. /etc then
+# only has a policy.json if a machine adds its own (docs/security.md)
+rm /etc/containers/policy.json
