@@ -55,7 +55,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=secret,id=mok_key \
     /ctx/build.sh
 
-LABEL containers.bootc 1
+LABEL containers.bootc=1
 
 # Verify the final image is a valid bootc image
 RUN bootc container lint
