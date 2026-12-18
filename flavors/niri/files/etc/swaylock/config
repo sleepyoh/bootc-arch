@@ -1,4 +1,4 @@
-# swaylock, the lock screen (Super+Alt+L, the power menu, and after 10 minutes idle)
+# swaylock, the lock screen (Super+Alt+L, the power menu, and after 20 minutes idle)
 image=/usr/share/backgrounds/archlinux/archwave.png
 scaling=fill
 color=0f1117
