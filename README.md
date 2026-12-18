@@ -15,10 +15,17 @@ One base, several flavors:
 - `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty
   ([details](flavors/niri/README.md))
 
-It's my personal image, so the package lists are what I use, but it's built to be easy to change.
-Still experimental.
+It's my personal image for my own computers: the package lists are what I use, and it changes
+whenever I like. It's built to be easy to change, so fork it if it's useful to you. Still
+experimental.
+
+No support: I don't help with installs or take feature requests. If you're building your own image
+from this and have a question, open an issue and I may answer.
 
 ## Install
+
+How I install my machines. For your own builds, make your own keys first
+([make it yours](#make-it-yours)).
 
 1. Download the ISO from the
    [`installer` release](https://github.com/sleepyoh/bootc-arch/releases/tag/installer) and write it
