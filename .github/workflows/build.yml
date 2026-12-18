@@ -38,7 +38,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      id-token: write
 
     steps:
       # These stage versions are pinned by https://github.com/renovatebot/renovate
@@ -88,7 +87,8 @@ jobs:
 
       # The same tags as "just push" to the home registry: latest and today's date (drydock lists
       # the dated ones). ghcr.io names are lowercase. Both tags are the same image, so one
-      # signature covers them.
+      # signature covers them. --tlog-upload=false, also like "just push": nothing to the public
+      # transparency log; podman and bootc check against the key and don't need it.
       - name: Push and sign
         if: github.ref == 'refs/heads/main'
         env:
@@ -102,4 +102,4 @@ jobs:
           for tag in latest "$(date +%Y%m%d)"; do
             sudo -E podman push --format oci --digestfile=/tmp/digestfile "localhost/$image:latest" "$repo:$tag"
           done
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY "$repo@$(< /tmp/digestfile)"
+          cosign sign -y --key env://COSIGN_PRIVATE_KEY --tlog-upload=false "$repo@$(< /tmp/digestfile)"

@@ -70,10 +70,11 @@ everything in the home registry (`REGISTRY`) and the flavors on ghcr.io. Unsigne
 are refused before download; the installer checks the same. Other images are unaffected. The rules
 are in `/etc/containers/policy.json`: edit it there if the key is ever replaced.
 
-Check a prebuilt image yourself:
+Check a prebuilt image yourself (the signatures aren't in cosign's public transparency log, hence
+the last option):
 
 ```shell
-cosign verify --key cosign.pub ghcr.io/sleepyoh/bootc-arch-kde:latest
+cosign verify --key cosign.pub --insecure-ignore-tlog=true ghcr.io/sleepyoh/bootc-arch-kde:latest
 ```
 
 ## Your own keys
