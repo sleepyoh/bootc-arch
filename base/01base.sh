@@ -22,7 +22,9 @@ done
 sed -i -e "/= *\/var/ s/^#//" -e "s@= */var@= /usr/lib/sysimage@g" /etc/pacman.conf
 
 # The Arch container image skips man pages, docs and locales (NoExtract). Install them.
-sed -i 's/^[[:space:]]*NoExtract/#&/' /etc/pacman.conf
+# Except its last NoExtract line: the image's own pacman.conf and mirrorlist stay as they are,
+# instead of getting a .pacnew next to them
+sed -i '/etc\/pacman\.conf/!s/^[[:space:]]*NoExtract/#&/' /etc/pacman.conf
 
 # Enable multilib (32-bit libraries for Steam and games).
 # The Arch container image's pacman.conf has no [multilib] section at all, so add it.
@@ -30,8 +32,10 @@ if ! grep -q '^\[multilib\]' /etc/pacman.conf; then
     printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
 fi
 
-# Reinstall glibc to get the locale files the container image left out (generated in 04settings.sh)
-pacman -Syu --noconfirm glibc
+# Reinstall every package the container image came with: they were installed without their man
+# pages, docs and translations, and glibc without the locale files (generated in 04settings.sh).
+# A reinstall at the same version keeps any /etc file already changed (no .pacnew)
+pacman -Qq | pacman -Syu --noconfirm -
 
 # Base system: kernel, firmware, bootc runtime dependencies and filesystem tools
 pacman -S --noconfirm \
