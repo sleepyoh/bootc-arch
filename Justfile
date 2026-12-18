@@ -99,7 +99,7 @@ rechunk flavor=default_flavor tag=default_tag:
     version=$(podman run --rm --network=none "$image" sh -c '. /etc/os-release; echo "$IMAGE_VERSION"')
     packages=$(podman run --rm --network=none "$image" sh -c 'pacman -Q; bootc --version' | gzip -9 | base64 -w0)
     export CHUNKAH_CONFIG_STR=$(podman inspect "$image")
-    podman run --rm --log-driver=none --mount=type=image,src="$image",target=/chunkah \
+    podman run --rm --pull=newer --log-driver=none --mount=type=image,src="$image",target=/chunkah \
         -e CHUNKAH_CONFIG_STR quay.io/coreos/chunkah:latest build \
         --verbose --compressed --max-layers 128 --prune /sysroot/ \
         --label ostree.commit- --label ostree.final-diffid- \
