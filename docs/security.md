@@ -43,7 +43,13 @@ a Unified Kernel Image (UKI): kernel, initramfs and command line in one signed f
 holds the image's composefs digest, so every file in `/usr` is checked against it.
 
 The kernel is never signed on its own: it would accept any initramfs and command line
-(`finish/03secureboot.sh` explains).
+(`secureboot/sign.sh` explains).
+
+The signing key only reaches two build steps that run nothing else: signing systemd-boot (the
+`sign` stage in the `Containerfile`) and making the UKI (`Containerfile.uki`). The rest of the build
+runs code from outside the Arch repos as root (AUR packages, upstream releases). A compromised one
+still controls that day's image, which the next clean build replaces, but it can't take the key and
+sign boot files for every enrolled machine.
 
 The UKI is made after rechunking (`just uki`, run at the end of `just rechunk`), because rechunking
 changes file times, which the digest covers.

@@ -11,7 +11,7 @@ registry := env("REGISTRY")
 registry_insecure := env("REGISTRY_INSECURE")
 vm_cid := "4242" # vsock address of the test VM
 
-# The Secure Boot signing key, for podman build (finish/03secureboot.sh and Containerfile.uki):
+# The Secure Boot signing key, for podman build (Containerfile's sign stage, Containerfile.uki):
 # GitHub Actions passes it as MOK_KEY, locally it's secureboot/MOK.key (just secureboot-key).
 # Empty without one: the image is then unsigned, with no UKI.
 mok_secret := if env("MOK_KEY", "") != "" { "--secret id=mok_key,env=MOK_KEY" } else if path_exists(justfile_directory() / "secureboot/MOK.key") == "true" { "--secret id=mok_key,src=secureboot/MOK.key" } else { "" }

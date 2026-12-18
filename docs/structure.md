@@ -14,20 +14,23 @@ container. That copies `system_files/` into the image and runs the scripts in th
 Scripts run by number within each folder, so a new numbered script needs no other change.
 Everything is installed at build time: nothing on the running system updates itself.
 
+Then a stage of its own signs systemd-boot with the Secure Boot key (`secureboot/sign.sh`). The
+scripts above never get the key ([why](security.md#how-its-sealed)).
+
 ## Layout
 
 | Path | What it does |
 |---|---|
 | `settings.env` | Your values: image name, registry, language, keyboard, timezone |
-| `Containerfile` | Builds bootc, then the image |
+| `Containerfile` | Builds bootc, then the image, then signs systemd-boot in a stage of its own |
 | `registries.sh` | The home registry over HTTP, and the rule that our images must be signed. Used by the image and the installer |
 | `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, then the settings from `settings.env` and the rule that updates must be signed |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos. Only run if a flavor's `02apps.sh` lists them |
-| `finish/` | Services, initramfs, Secure Boot signing, cleanup and the `/var` layout bootc needs |
+| `finish/` | Services, initramfs, shim for Secure Boot, cleanup and the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are (below) |
 | `Containerfile.uki` | Makes the signed UKI after rechunking ([how it's sealed](security.md#how-its-sealed)) |
-| `secureboot/` | The Secure Boot certificates. The private keys stay out of git |
+| `secureboot/` | The Secure Boot certificates, and `sign.sh`, which signs systemd-boot. The private keys stay out of git |
 | `installer/` | The installer ISO ([its README](../installer/README.md)) |
 | `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |
 | `docs/upstream-notes.md` | Bugs and lessons worth reporting to bootc, systemd and others |

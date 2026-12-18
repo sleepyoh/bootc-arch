@@ -1,6 +1,6 @@
 # Secure Boot: shim, the first-stage loader signed by Microsoft, which every PC with Secure Boot
 # on accepts. Arch has none, so take Fedora's (newest release). It starts our systemd-boot, signed
-# with our own key (finish/03secureboot.sh), once that key is enrolled in shim's list (MOK).
+# with our own key (the sign stage below), once that key is enrolled in shim's list (MOK).
 FROM registry.fedoraproject.org/fedora:latest AS shim
 
 RUN dnf -y install --setopt=install_weak_deps=False shim-x64 && \
@@ -17,7 +17,7 @@ COPY flavors/${FLAVOR} /flavor
 COPY apps /apps
 COPY finish /finish
 COPY system_files /system_files
-COPY secureboot/MOK.crt /secureboot/
+COPY secureboot/MOK.crt secureboot/sign.sh /secureboot/
 # The public key installed systems check updates against (registries.sh)
 COPY cosign.pub /
 COPY --from=shim /shim /shim
@@ -38,7 +38,7 @@ RUN tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/bootc
     make -C /build/bootc bin install install-ostree-hooks DESTDIR=/output \
         CARGO_OPTIONS="--no-default-features --features install-to-disk"
 
-FROM quay.io/archlinux/archlinux:latest
+FROM quay.io/archlinux/archlinux:latest AS system
 
 COPY --from=bootc-builder /output /
 
@@ -47,13 +47,25 @@ ARG FLAVOR
 # Every flavor's name, for the signature policy (registries.sh)
 ARG FLAVORS
 
-# Optional secrets, never stored in the image: github_token (GitHub Actions, so the scripts' GitHub
-# API calls don't hit the anonymous limit) and mok_key (secureboot/MOK.key; without it, unsigned).
+# Optional secret, never stored in the image: github_token (GitHub Actions, so the scripts' GitHub
+# API calls don't hit the anonymous limit). Not the Secure Boot key: this step runs code from
+# outside the Arch repos (the AUR, upstream releases), so only the sign stage below gets it.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     --mount=type=secret,id=github_token \
-    --mount=type=secret,id=mok_key \
     /ctx/build.sh
+
+# Signs systemd-boot with the Secure Boot key, the optional secret mok_key (secureboot/MOK.key;
+# without it the image is unsigned). A throwaway stage that runs nothing else (secureboot/sign.sh):
+# only the signed systemd-boot and the certificate go into the image.
+FROM system AS sign
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=tmpfs,dst=/tmp \
+    --mount=type=secret,id=mok_key \
+    bash /ctx/secureboot/sign.sh /out
+
+FROM system
+COPY --from=sign /out/ /
 
 LABEL containers.bootc=1
 
