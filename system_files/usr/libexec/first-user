@@ -18,14 +18,17 @@ while true; do
         echo "Use lowercase letters, digits, - or _, starting with a letter."
         continue
     fi
-    if getent passwd "$name" >/dev/null; then
+    # useradd also makes a group of the same name, so a group's name is taken too (users, wheel)
+    if getent passwd "$name" >/dev/null || getent group "$name" >/dev/null; then
         echo "That name is already taken."
         continue
     fi
-    break
+    # Anything else useradd refuses: ask again. passwd below would loop forever on a missing user
+    if useradd -m -G wheel "$name"; then
+        break
+    fi
+    echo "Couldn't create that user. Try another name."
 done
-
-useradd -m -G wheel "$name"
 
 # passwd asks twice and repeats until it succeeds
 until passwd "$name"; do
