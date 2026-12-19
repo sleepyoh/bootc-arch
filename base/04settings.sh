@@ -33,11 +33,11 @@ EOF
 # Timezone. Without it, systemd-firstboot asks for one on the console at first boot
 ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
 
-# Our registries and signed updates (registries.sh, shared with the installer). Every flavor's
+# Our registries and signed updates (cosign-policy.sh, shared with the installer). Every flavor's
 # name comes from the FLAVORS build arg: the build only has its own folder.
 : "${FLAVORS:?No flavor list: build with just build}"
 # shellcheck disable=SC2086 # one argument per flavor
-bash /ctx/registries.sh / /usr/share/containers/policy.json $FLAVORS
+bash /ctx/cosign-policy.sh / /usr/share/containers/policy.json $FLAVORS
 # The rules live in /usr, sealed with the rest of the image. containers-common also ships its
 # default policy as /etc/containers/policy.json, which would override them: remove it. /etc then
 # only has a policy.json if a machine adds its own (docs/security.md)

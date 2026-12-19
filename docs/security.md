@@ -43,13 +43,18 @@ a Unified Kernel Image (UKI): kernel, initramfs and command line in one signed f
 holds the image's composefs digest, so every file in `/usr` is checked against it.
 
 The kernel is never signed on its own: it would accept any initramfs and command line
-(`secureboot/sign.sh` explains).
+(`keys/sign.sh` explains).
 
-The signing key only reaches two build steps that run nothing else: signing systemd-boot (the
-`sign` stage in the `Containerfile`) and making the UKI (`Containerfile.uki`). The rest of the build
-runs code from outside the Arch repos as root (AUR packages, upstream releases). A compromised one
-still controls that day's image, which the next clean build replaces, but it can't take the key and
-sign boot files for every enrolled machine.
+The signing key only reaches two build steps: signing systemd-boot (the `sign` stage in the
+`Containerfile`) and making the UKI (`Containerfile.uki`). The rest of the build runs code from
+outside the Arch repos as root (AUR packages, upstream releases), and none of it sees the key.
+
+- **Stops:** code in the build that grabs whatever secrets it finds while it runs.
+- **Doesn't stop:** code that leaves something behind in the image (a pacman hook, a changed
+  program) to grab the key later: both signing steps run the image's own programs. And whatever a
+  compromised build puts in systemd-boot or the initramfs gets signed like the rest. Those files
+  stay valid on every enrolled machine until a new key is enrolled, even after the next clean build
+  replaces the image.
 
 The UKI is made after rechunking (`just uki`, run at the end of `just rechunk`), because rechunking
 changes file times, which the digest covers.
@@ -71,7 +76,7 @@ after a few wrong tries. Use digits: the PIN is typed with the console keyboard 
 
 ## Signed updates
 
-podman and bootc only accept this project's images when they're signed with the key in `cosign.pub`:
+podman and bootc only accept this project's images when they're signed with the key in `keys/cosign.pub`:
 everything in the home registry (`REGISTRY`) and the flavors on ghcr.io. Unsigned or tampered images
 are refused before download; the installer checks the same. Other images are unaffected. The rules
 are in `/usr/share/containers/policy.json`, part of the sealed image. A machine's own
@@ -82,7 +87,7 @@ Check a prebuilt image yourself (the signatures aren't in cosign's public transp
 the last option):
 
 ```shell
-cosign verify --key cosign.pub --insecure-ignore-tlog=true ghcr.io/sleepyoh/bootc-arch-kde:latest
+cosign verify --key keys/cosign.pub --insecure-ignore-tlog=true ghcr.io/sleepyoh/bootc-arch-kde:latest
 ```
 
 ## Your own keys
@@ -91,12 +96,12 @@ You need no keys to build and try an image. Each step checks for its key and say
 
 | Key (GitHub secret) | Make it | Without it |
 |---|---|---|
-| `secureboot/MOK.key` (`MOK_KEY`) | `just secureboot-key` | Unsigned image: no UKI, needs Secure Boot off |
-| `secureboot/installer.key` (`INSTALLER_KEY`) | `just installer::key` | Unsigned ISO, needs Secure Boot off |
-| `cosign.key` (`SIGNING_SECRET`) | `cosign generate-key-pair` (no password) | `just push` pushes unsigned, and your machines refuse it |
+| `keys/MOK.key` (`MOK_KEY`) | `just secureboot-key` | Unsigned image: no UKI, needs Secure Boot off |
+| `keys/installer.key` (`INSTALLER_KEY`) | `just installer::key` | Unsigned ISO, needs Secure Boot off |
+| `keys/cosign.key` (`SIGNING_SECRET`) | `cosign generate-key-pair` in `keys/` (no password) | `just push` pushes unsigned, and your machines refuse it |
 
-- Commit the public halves (`MOK.crt`, `installer.crt`, `cosign.pub`); the private keys are
-  gitignored. Keep copies somewhere safe.
+- All keys live in `keys/`. Commit the public halves (`MOK.crt`, `installer.crt`, `cosign.pub`);
+  the private keys are gitignored. Keep copies somewhere safe.
 - **Make your own cosign pair before installing anything.** With my `cosign.pub` left in, your
   systems and installer refuse your own images.
 - Losing `MOK.key` means a new one, enrolled again on every computer, and `tpm-enroll` again.

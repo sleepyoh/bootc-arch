@@ -1,0 +1,2 @@
+# Private keys never go into a build context (the build gets them as secrets)
+keys/*.key

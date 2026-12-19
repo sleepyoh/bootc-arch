@@ -14,7 +14,7 @@ die() {
 [[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
 
 [[ -f "$cert" ]] || die "this image isn't signed for Secure Boot (no $cert)."
-# Only the UKI is signed (see secureboot/sign.sh). systemd-stub, which starts it, leaves
+# Only the UKI is signed (see keys/sign.sh). systemd-stub, which starts it, leaves
 # this variable behind; a Type 1 system would no longer start with Secure Boot on.
 [[ -e /sys/firmware/efi/efivars/StubInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f ]] ||
     die "this system didn't start from a UKI. Run bootc upgrade to a signed image and restart first."

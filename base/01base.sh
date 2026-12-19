@@ -5,7 +5,7 @@ set -euxo pipefail
 # zram-generator: compressed swap in RAM (config in system_files/usr/lib/systemd/zram-generator.conf).
 # openssh: in a VM, systemd-ssh-generator serves sshd over vsock (just run-vm, just ssh).
 # sshd.service itself stays disabled, so nothing listens on the network.
-# efibootmgr and mokutil: Secure Boot (finish/03secureboot.sh). install-shim adds the firmware boot
+# efibootmgr and mokutil: Secure Boot (keys/sign.sh). install-shim adds the firmware boot
 # entry with efibootmgr; mokutil enrolls the key (mokutil --import) and shows the state (--sb-state).
 # tpm2-tss and tpm2-tools: unlocking the disk with the TPM (systemd-cryptenroll --tpm2-device).
 # dracut only adds its tpm2-tss module (TPM libraries and cryptsetup's TPM token plugin in the

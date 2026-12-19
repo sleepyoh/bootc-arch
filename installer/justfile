@@ -23,20 +23,20 @@ iso:
         --mount type=image,src=localhost/installer-shim,target=/shim-stage \
         -e HOST_UID="$(id -u)" -e GITHUB_ACTIONS="${GITHUB_ACTIONS:-}" quay.io/archlinux/archlinux:latest bash /src/installer/build.sh
 
-# Make the stick's own Secure Boot key pair: secureboot/installer.key (secret, gitignored) and
+# Make the stick's own Secure Boot key pair: keys/installer.key (secret, gitignored) and
 # installer.crt (commit it). Never the system's MOK.key: README.md (Secure Boot) says why
 key:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ here }}/.."
-    [[ ! -e secureboot/installer.key ]] || { echo "secureboot/installer.key already exists" >&2; exit 1; }
-    mkdir -p secureboot
+    [[ ! -e keys/installer.key ]] || { echo "keys/installer.key already exists" >&2; exit 1; }
+    mkdir -p keys
     # Valid for 100 years: firmware doesn't check the dates
     openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 36500 \
         -subj "/CN=${IMAGE_NAME:-bootc-arch} installer/" -addext "extendedKeyUsage=codeSigning" \
-        -keyout secureboot/installer.key -out secureboot/installer.crt
-    chmod 600 secureboot/installer.key
-    echo "Keep a copy of secureboot/installer.key somewhere safe, and add it as the INSTALLER_KEY secret on GitHub"
+        -keyout keys/installer.key -out keys/installer.crt
+    chmod 600 keys/installer.key
+    echo "Keep a copy of keys/installer.key somewhere safe, and add it as the INSTALLER_KEY secret on GitHub"
 
 # Boot the newest ISO in a VM, with output/target.img as the disk to install to
 vm ram="8G": _target

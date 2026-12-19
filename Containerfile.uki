@@ -6,11 +6,11 @@
 ARG IMAGE
 
 # The image without its kernel and initramfs (they're in the UKI). This is what gets installed
-FROM ${IMAGE} AS split
 # (moved with a rename, so to the same file system, and deleted in the same step). That gives
 # /usr/lib/modules/<kver> and / a modification time with a fraction of a second, which the digest
 # sees but image layers don't store: installed systems then refused the image ("built with an
 # incompatible composefs-rs version"). Rounding them down to the second keeps both equal.
+FROM ${IMAGE} AS split
 RUN bootc container split-kernel-and-rootfs --rootfs / --output /kernel && rm -rf /kernel && \
     for d in / /usr/lib/modules/*/; do touch -m -d "@$(stat -c %Y "$d")" "$d"; done
 
@@ -24,7 +24,7 @@ RUN --mount=type=tmpfs,dst=/tmp \
 # temporary composefs repository there, more than the RAM of GitHub's runners or the build server.
 # A cache mount is never part of the image; it's emptied again at the end of the step.
 RUN --mount=type=bind,from=split,target=/target \
-    --mount=type=bind,source=secureboot/MOK.crt,target=/run/MOK.crt \
+    --mount=type=bind,source=keys/MOK.crt,target=/run/MOK.crt \
     --mount=type=secret,id=mok_key,required=true \
     --mount=type=tmpfs,dst=/tmp \
     --mount=type=cache,id=uki-var-tmp,dst=/var/tmp \

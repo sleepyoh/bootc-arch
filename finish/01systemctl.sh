@@ -28,12 +28,10 @@ systemctl mask systemd-homed.service \
 # First boot: ask for a username and password on the console before the login screen starts
 # (system_files/usr/libexec/first-user)
 systemctl enable first-user.service
-# Removes /etc copies of the links moved to /usr below, on machines installed before the move
-systemctl enable dedupe-enable-links.service
 
 # Move the enable links from /etc to /usr. systemctl enable writes them to /etc, which on an
-# installed system is the machine's own: a link there stays when an update changes it (a service
-# the image stops enabling, another login screen). In /usr they come with every update, and /etc
+# installed system is the machine's own: a link there stays when an update changes it (another
+# login screen kept the old one). In /usr they come with every update, and /etc
 # only holds what a machine changes itself. So on a machine, "systemctl disable" can't switch off
 # what the image enables: "systemctl mask" can. The masks above stay in /etc (a mask in /usr would
 # replace the unit file itself). The user units' links come from the packages' install scripts

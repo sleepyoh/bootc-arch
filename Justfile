@@ -12,9 +12,9 @@ registry_insecure := env("REGISTRY_INSECURE")
 vm_cid := "4242" # vsock address of the test VM
 
 # The Secure Boot signing key, for podman build (Containerfile's sign stage, Containerfile.uki):
-# GitHub Actions passes it as MOK_KEY, locally it's secureboot/MOK.key (just secureboot-key).
+# GitHub Actions passes it as MOK_KEY, locally it's keys/MOK.key (just secureboot-key).
 # Empty without one: the image is then unsigned, with no UKI.
-mok_secret := if env("MOK_KEY", "") != "" { "--secret id=mok_key,env=MOK_KEY" } else if path_exists(justfile_directory() / "secureboot/MOK.key") == "true" { "--secret id=mok_key,src=secureboot/MOK.key" } else { "" }
+mok_secret := if env("MOK_KEY", "") != "" { "--secret id=mok_key,env=MOK_KEY" } else if path_exists(justfile_directory() / "keys/MOK.key") == "true" { "--secret id=mok_key,src=keys/MOK.key" } else { "" }
 
 # Without a terminal, sudo asks for the password in a dialog
 export SUDO_ASKPASS := env("SSH_ASKPASS", "")
@@ -51,13 +51,13 @@ build flavor=default_flavor tag=default_tag:
     label vendor "{{ replace_regex(github_repo, '/.*', '') }}"
     secrets=({{ mok_secret }})
     if [[ -z "{{ mok_secret }}" ]]; then
-        echo "No secureboot/MOK.key: building an unsigned image (Secure Boot must be off)"
+        echo "No keys/MOK.key: building an unsigned image (Secure Boot must be off)"
     fi
     # GitHub Actions sets GITHUB_TOKEN: the build uses it for the GitHub API (see build.sh)
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
         secrets+=(--secret id=github_token,env=GITHUB_TOKEN)
     fi
-    # Every flavor's name, for the signature policy (registries.sh): the build only sees its own folder
+    # Every flavor's name, for the signature policy (cosign-policy.sh): the build only sees its own folder
     flavors=$(ls flavors | tr '\n' ' ')
     podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" \
         --build-arg "FLAVORS=$flavors" --pull=newer \
@@ -68,19 +68,19 @@ build flavor=default_flavor tag=default_tag:
 build-fresh flavor=default_flavor tag=default_tag:
     BUILDAH_LAYERS=false {{ just_executable() }} build "{{ flavor }}" "{{ tag }}"
 
-# Make the Secure Boot key pair: secureboot/MOK.key (secret, gitignored) and MOK.crt (commit it)
+# Make the Secure Boot key pair: keys/MOK.key (secret, gitignored) and MOK.crt (commit it)
 [group('Image')]
 secureboot-key:
     #!/usr/bin/env bash
     set -euo pipefail
-    [[ ! -e secureboot/MOK.key ]] || { echo "secureboot/MOK.key already exists" >&2; exit 1; }
-    mkdir -p secureboot
+    [[ ! -e keys/MOK.key ]] || { echo "keys/MOK.key already exists" >&2; exit 1; }
+    mkdir -p keys
     # Valid for 100 years: firmware doesn't check the dates, and a new key means enrolling it again
     openssl req -new -x509 -newkey rsa:2048 -nodes -sha256 -days 36500 \
         -subj "/CN={{ image_name }} Secure Boot/" -addext "extendedKeyUsage=codeSigning" \
-        -keyout secureboot/MOK.key -out secureboot/MOK.crt
-    chmod 600 secureboot/MOK.key
-    echo "Keep a copy of secureboot/MOK.key somewhere safe, and add it as the MOK_KEY secret on GitHub"
+        -keyout keys/MOK.key -out keys/MOK.crt
+    chmod 600 keys/MOK.key
+    echo "Keep a copy of keys/MOK.key somewhere safe, and add it as the MOK_KEY secret on GitHub"
 
 # Split the built image into small layers, so updates download less
 [group('Image')]
@@ -122,7 +122,7 @@ uki flavor=default_flavor tag=default_tag:
     set -euo pipefail
     image="localhost/{{ image(flavor) }}:{{ tag }}"
     if [[ -z "{{ mok_secret }}" ]]; then
-        echo "No secureboot/MOK.key: no UKI, the image keeps its kernel and initramfs"
+        echo "No keys/MOK.key: no UKI, the image keeps its kernel and initramfs"
         exit 0
     fi
     if podman run --rm --network=none "$image" sh -c 'ls /boot/EFI/Linux/*.efi' >/dev/null 2>&1; then
@@ -134,7 +134,7 @@ uki flavor=default_flavor tag=default_tag:
         --tag "$image" --file Containerfile.uki .
 
 # Push the built image to the local registry, as latest and today's date, and sign it with
-# cosign.key. Installed systems only take signed images (registries.sh).
+# keys/cosign.key. Installed systems only take signed images (cosign-policy.sh).
 [group('Image')]
 push flavor=default_flavor tag=default_tag:
     #!/usr/bin/env bash
@@ -146,8 +146,8 @@ push flavor=default_flavor tag=default_tag:
         podman push --tls-verify={{ if registry_insecure == "true" { "false" } else { "true" } }} --format oci \
             --digestfile "$digestfile" "localhost/{{ image(flavor) }}:{{ tag }}" "$repo:$push_tag"
     done
-    if [[ ! -f cosign.key ]]; then
-        echo "No cosign.key: the pushed image is unsigned" >&2
+    if [[ ! -f keys/cosign.key ]]; then
+        echo "No keys/cosign.key: the pushed image is unsigned" >&2
         exit 0
     fi
     # One signature covers both tags (same image). cosign v2: podman and bootc can't read v3's
@@ -155,7 +155,7 @@ push flavor=default_flavor tag=default_tag:
     # --tlog-upload=false: nothing to the public transparency log, checking against the key doesn't
     # need it. --user 0 and label=disable: so the container can read cosign.key (mode 600, SELinux).
     podman run --rm --network=host --user 0 --security-opt label=disable -e COSIGN_PASSWORD= \
-        -v "$PWD/cosign.key:/cosign.key:ro" \
+        -v "$PWD/keys/cosign.key:/cosign.key:ro" \
         ghcr.io/sigstore/cosign/cosign:v2.6.3@sha256:4bedb8de1c5c1abd8dea60de704ba449402d238623fa8bb33d2ccaa9beffcbf5 \
         sign -y --key /cosign.key --tlog-upload=false \
         {{ if registry_insecure == "true" { "--allow-http-registry --allow-insecure-registry" } else { "" } }} \

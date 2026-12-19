@@ -1,6 +1,4 @@
-cosign.key
-secureboot/MOK.key
-secureboot/installer.key
+keys/*.key
 _build_*
 output
 _build-*/**

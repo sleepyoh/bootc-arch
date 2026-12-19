@@ -2,17 +2,17 @@
 set -euo pipefail
 
 # Makes the ISO start with Secure Boot on: shim, then systemd-boot and one UKI (the live system's
-# kernel, initramfs and command line), signed with the stick's own key, secureboot/installer.key.
+# kernel, initramfs and command line), signed with the stick's own key, keys/installer.key.
 # installer/README.md (Secure Boot) explains the steps, and why it isn't the system's key.
 #
 # Runs in build.sh's container, after mkarchiso: secureboot.sh <ISO> <folder with Fedora's shim>
 
 iso=$1
 shim=$2
-key=/src/secureboot/installer.key
-cert=/src/secureboot/installer.crt
+key=/src/keys/installer.key
+cert=/src/keys/installer.crt
 # The installed system's certificate, on the stick only to be enrolled from it
-system_cert=/src/secureboot/MOK.crt
+system_cert=/src/keys/MOK.crt
 # install_dir and arch in profiledef.sh: where the kernel is, on both file systems
 boot=arch/boot/x86_64
 # The boot entries from profile/efiboot: the first one becomes the UKI, the serial one goes

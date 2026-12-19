@@ -1,6 +1,6 @@
 #!/bin/bash
 # Put shim in front of systemd-boot on the EFI system partition, so the system also starts with
-# Secure Boot on (see secureboot/sign.sh). bootc installs systemd-boot only; this adds the rest.
+# Secure Boot on (see keys/sign.sh). bootc installs systemd-boot only; this adds the rest.
 #
 #   install-shim <ESP>               copy shim, MokManager, the signed systemd-boot and the key
 #   install-shim --boot-entry <ESP>  the same, plus a firmware boot entry for shim, first in the

@@ -118,8 +118,9 @@ in a VM (OVMF with Secure Boot, swtpm, our MOK enrolled).
 ### Enable links belong in /usr on non-Fedora bases
 
 Arch, unlike Fedora, never applies presets when packages are installed. `systemctl enable` in a
-Containerfile writes links to `/etc`. On first boot systemd's preset-all rewrites them, so they count
-as the machine's own changes, and later images can't drop or swap a service (a login screen, say).
+Containerfile writes links to `/etc`, which on an installed system is the machine's own: when a later
+image pointed `display-manager.service` at another login screen, installed machines kept the old
+link and needed a fix by hand. (Links a later image dropped did go away with the `/etc` merge.)
 We move every enable link to `/usr/lib/systemd/{system,user}` at the end of the build, keep masks in
 `/etc`, and ship a preset that is only `disable *` (`finish/01systemctl.sh`). One side effect:
 `systemctl is-enabled` then reports `disabled` for units that do start.
@@ -130,7 +131,7 @@ containers/image reads `/usr/share/containers/policy.json` when `/etc/containers
 doesn't exist, and `registries.d` and `registries.conf.d` from `/usr/share/containers` too, with an
 `/etc` file of the same name overriding. bootc honors all of it. That puts the signature rules
 inside the sealed `/usr`, and updates to them reach every machine. The distro's default
-`/etc/containers/policy.json` has to be removed, or it wins (`registries.sh`, `base/04settings.sh`).
+`/etc/containers/policy.json` has to be removed, or it wins (`cosign-policy.sh`, `base/04settings.sh`).
 
 ### Secure Boot without a distro shim
 

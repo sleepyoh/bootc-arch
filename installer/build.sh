@@ -10,7 +10,7 @@ set -a
 source /src/settings.env
 set +a
 
-# containers-common: its policy.json is what registries.sh starts from
+# containers-common: its policy.json is what cosign-policy.sh starts from
 pacman -Syu --noconfirm --needed archiso jq containers-common
 
 # --- The profile, with the values from settings.env filled in ---
@@ -30,10 +30,10 @@ done
 # is typed the same way at install and at unlock
 printf 'KEYMAP=%s\nFONT=%s\n' "$CONSOLE_KEYMAP" "$CONSOLE_FONT" > "$etc/vconsole.conf"
 
-# Our registries and signed images only, the same rules as the installed system (registries.sh).
+# Our registries and signed images only, the same rules as the installed system (cosign-policy.sh).
 # The policy under its own name: containers-common owns policy.json, and pacman won't install over
 # it. The installer copies it over policy.json when it starts.
-bash /src/registries.sh "$profile/airootfs" "/etc/containers/$IMAGE_NAME-policy.json" "${flavors[@]}"
+bash /src/cosign-policy.sh "$profile/airootfs" "/etc/containers/$IMAGE_NAME-policy.json" "${flavors[@]}"
 
 # The installer's settings and image list: every flavor (a folder in flavors/),
 # each from the registry in settings.env and from ghcr.io, where GitHub Actions pushes it. The
@@ -70,10 +70,10 @@ rm -rf /out/work
 # (secureboot.sh explains why it isn't the image's). Fedora's shim is in /shim-stage/shim: the
 # Containerfile's shim stage, mounted by the justfile
 iso=$(ls -t /out/*.iso | head -1)
-if [[ -f /src/secureboot/installer.key ]]; then
+if [[ -f /src/keys/installer.key ]]; then
     bash /src/installer/secureboot.sh "$iso" /shim-stage/shim
 else
-    echo "No secureboot/installer.key: the ISO is unsigned and needs Secure Boot off"
+    echo "No keys/installer.key: the ISO is unsigned and needs Secure Boot off"
 fi
 if [[ -n "${HOST_UID:-}" ]]; then
     chown "$HOST_UID:$HOST_UID" /out/*.iso

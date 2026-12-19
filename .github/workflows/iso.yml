@@ -9,10 +9,10 @@ on:
       - 'installer/**'
       - 'flavors/**'
       - 'settings.env'
-      - 'registries.sh'
-      - 'secureboot/**'
-      # The ISO only installs images signed with this key
-      - 'cosign.pub'
+      - 'cosign-policy.sh'
+      # The certificates and the public key the stick carries (not keys/sign.sh)
+      - 'keys/*.crt'
+      - 'keys/cosign.pub'
       - '.github/workflows/iso.yml'
   workflow_dispatch:
 
@@ -43,7 +43,7 @@ jobs:
           INSTALLER_KEY: ${{ secrets.INSTALLER_KEY }}
         run: |
           if [[ -n "$INSTALLER_KEY" ]]; then
-            (umask 077; printf '%s\n' "$INSTALLER_KEY" > secureboot/installer.key)
+            (umask 077; printf '%s\n' "$INSTALLER_KEY" > keys/installer.key)
           fi
 
       # build.sh sees GITHUB_ACTIONS=true (the justfile passes it in), so the ISO only lists

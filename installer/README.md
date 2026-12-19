@@ -18,7 +18,7 @@ Run them from the repo root. Inside `installer/`, `just` finds this folder's jus
 and doesn't know the `installer::` prefix: there it's `just iso` and so on.
 
 GitHub Actions (`.github/workflows/iso.yml`) builds the ISO when `installer/`, `flavors/`,
-`secureboot/`, `settings.env`, `registries.sh` or `cosign.pub` changes (the ISO holds the installer
+`keys/`, `settings.env` or `cosign-policy.sh` changes (the ISO holds the installer
 and the list of flavors, not the images), or by hand with "Run workflow". Each build replaces the
 repo's one `installer` release, with its `SHA256SUMS`.
 
@@ -67,7 +67,7 @@ again if it isn't there, can't be reached or isn't signed, before anything is er
 ### Signed images only
 
 The live system takes the same rules as an installed one ([signed updates](../docs/security.md#signed-updates)): our images must
-be signed with the key in `cosign.pub`. `build.sh` runs `registries.sh` (shared with the image), which puts the key, the rules
+be signed with the key in `keys/cosign.pub`. `build.sh` runs `cosign-policy.sh` (shared with the image), which puts the key, the rules
 (`/etc/containers/<IMAGE_NAME>-policy.json`, under its own name because containers-common owns
 `policy.json`) and the `registries.d` file into the ISO, and the installer copies the rules over
 `policy.json` when it starts.
@@ -87,12 +87,12 @@ command line in one signed UKI, `arch/boot/x86_64/installer.efi`.
 
 `secureboot.sh` repacks the ISO mkarchiso made, with xorriso, as the Arch wiki describes (Unified
 Extensible Firmware Interface/Secure Boot, "ISO repacking"). It builds the UKI with ukify, signs it
-and systemd-boot with the stick's own key, `secureboot/installer.key` (`just installer::key` makes
+and systemd-boot with the stick's own key, `keys/installer.key` (`just installer::key` makes
 it), and puts them, shim, MokManager (`mmx64.efi`) and two certificates at the top of the stick
 (`installer.cer` to start it, `MOK.cer` for the installed system) in both the EFI partition and
 the ISO 9660 file system. shim comes from the Containerfile's `shim` stage, which the justfile builds and mounts. The
 UKI's command line is fixed, so the separate serial-console entry is folded into the one boot entry:
-it writes to the screen and the serial port. Without `secureboot/installer.key` the ISO stays
+it writes to the screen and the serial port. Without `keys/installer.key` the ISO stays
 unsigned and needs Secure Boot off.
 
 Why not the system's key: the stick logs in root by itself, and PCR 7 records which certificate
@@ -157,7 +157,7 @@ both times.
 - **Encrypted disks are opened with `--allow-discards --persistent`.** The flag is saved in the
   LUKS2 header, so every unlock passes TRIM through: the trim at the end works, and so does the
   installed system's weekly `fstrim.timer` (without it, both failed quietly). The trim at the
-  end stops after a minute: on a worn Samsung 960 EVO it ran for over ten minutes with nothing on
+  end stops after a minute: on a worn SSD it ran for over ten minutes with nothing on
   screen, and `fstrim.timer` finishes it later anyway. Older installs:
   `sudo cryptsetup --allow-discards --persistent refresh root` once. Check with
   `sudo fstrim -v /sysroot` (the ext4 root; `/` is the read-only composefs mount).
