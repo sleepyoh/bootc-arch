@@ -11,6 +11,7 @@ _build-*/**
 CLAUDE.md
 PLAN.md
 plan.md
+JUSTFILE.md
 
 # Installer ISO builds and VM test disks
 installer/output/
