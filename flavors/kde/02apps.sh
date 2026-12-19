@@ -12,7 +12,8 @@ pacman -S --noconfirm \
     code \
     mission-center \
     obs-studio \
-    remmina
+    remmina \
+    distrobox
 
 # My own apps. Each script installs what its app needs
 bash /ctx/apps/stresser.sh
