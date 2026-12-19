@@ -157,8 +157,8 @@ both times.
 - **Encrypted disks are opened with `--allow-discards --persistent`.** The flag is saved in the
   LUKS2 header, so every unlock passes TRIM through: the trim at the end works, and so does the
   installed system's weekly `fstrim.timer` (without it, both failed quietly). The trim at the
-  end stops after a minute: on a worn SSD it ran for over ten minutes with nothing on
-  screen, and `fstrim.timer` finishes it later anyway. Older installs:
+  end stops after a minute (some SSDs take far longer for a whole disk), and `fstrim.timer`
+  finishes it later anyway. Older installs:
   `sudo cryptsetup --allow-discards --persistent refresh root` once. Check with
   `sudo fstrim -v /sysroot` (the ext4 root; `/` is the read-only composefs mount).
 - **The live system runs systemd-timesyncd**, and the installer waits up to 15 s for the clock
