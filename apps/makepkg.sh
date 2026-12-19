@@ -13,6 +13,16 @@ shift 2
 useradd -r -m -d /tmp/makepkg builder
 echo 'builder ALL=(root) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/90-builder
 
+# Private repos (my own apps): if the build has local copies of the owner's repos (/private, see
+# build.sh), git reads https://github.com/<owner>/<repo> from /private/<repo> instead, both for
+# the clone below and for the PKGBUILD's own git source. So scripts and PKGBUILDs keep their
+# GitHub URLs, written without .git (then git finds a bare <repo>.git as well as a working clone
+# <repo>), and the build needs no token. The copies belong to another user: safe.directory.
+if [[ -d /private ]]; then
+    sudo -u builder git config --global "url./private/.insteadOf" "https://github.com/${GITHUB_REPO%%/*}/"
+    sudo -u builder git config --global --add safe.directory '*'
+fi
+
 cd /tmp/makepkg
 sudo -u builder git clone --depth 1 "$repo" repo
 cd "repo/$folder"

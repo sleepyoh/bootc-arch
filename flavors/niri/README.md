@@ -2,8 +2,7 @@
 
 [niri](https://github.com/niri-wm/niri), a scrollable-tiling Wayland compositor: windows sit
 in columns on an endless strip that scrolls sideways, and workspaces are stacked vertically.
-Everything comes from the Arch repos, except what comes from `apps/`: Stresser, blacksail,
-drydock, PCSX2 and obs-vkcapture.
+Everything comes from the Arch repos, except what comes from `apps/`: PCSX2 and obs-vkcapture.
 
 ```shell
 just build niri
@@ -22,7 +21,7 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | CPU turbo | Off at every boot (cooler and quieter, enough for browsing); the bar's button turns it on until the next boot |
 | Terminal | alacritty, running fish (the login shell stays bash) |
 | Bluetooth | blueman (tray icon and manager) |
-| Apps | Firefox, Nautilus (with SMB shares), File Roller, Loupe, Drawing, Papers, Text Editor, Calculator, Mission Center, pavucontrol, virt-manager, VLC, Steam, Telegram, Code, OBS Studio with obs-vkcapture, Remmina, PCSX2, Stresser, blacksail, drydock |
+| Apps | Firefox, Nautilus (with SMB shares), File Roller, Loupe, Drawing, Papers, Text Editor, Calculator, Mission Center, pavucontrol, virt-manager, VLC, Steam, Telegram, Code, OBS Studio with obs-vkcapture, Remmina, PCSX2 |
 
 The config is system-wide, in `files/` (copied by `03config.sh`). To try changes on a running
 system, copy a file to your home and edit it there: niri reloads its config as soon as it's saved.

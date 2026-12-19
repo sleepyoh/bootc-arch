@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euxo pipefail
 
-# Graphical apps from the Arch repos, then my own apps from apps/.
+# Graphical apps from the Arch repos, then apps from apps/.
 # After the desktop, so pacman uses what it already has instead of picking something else.
 # Nautilus is also the GNOME portal's file chooser.
 pacman -S --noconfirm \
@@ -25,12 +25,7 @@ pacman -S --noconfirm \
     obs-studio \
     remmina
 
-# My own apps. Each script installs what its app needs
-bash /ctx/apps/stresser.sh
-bash /ctx/apps/blacksail.sh
-bash /ctx/apps/drydock.sh
-
-# Other apps
+# Apps from apps/. My own apps come from my private overlay (see build.sh)
 bash /ctx/apps/virtmanager.sh
 bash /ctx/apps/pcsx2.sh
 bash /ctx/apps/obsvkcapture.sh # needs obs-studio, from the list at the top

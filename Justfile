@@ -57,9 +57,20 @@ build flavor=default_flavor tag=default_tag:
     if [[ -n "${GITHUB_TOKEN:-}" ]]; then
         secrets+=(--secret id=github_token,env=GITHUB_TOKEN)
     fi
+    # The private overlay and its repos (PRIVATE_DIR in settings.env), if this machine has them:
+    # read-only at /private for build.sh and apps/makepkg.sh. label=disable, or SELinux (build
+    # server) keeps the build out of a home folder
+    private_dir=${PRIVATE_DIR:-}
+    private_dir=${private_dir/#\~/$HOME}
+    mounts=()
+    if [[ -n "$private_dir" && -d "$private_dir" ]]; then
+        mounts=(--volume "$(realpath "$private_dir"):/private:ro" --security-opt label=disable)
+    else
+        echo "No private overlay (PRIVATE_DIR): building without it"
+    fi
     # Every flavor's name, for the signature policy (cosign-policy.sh): the build only sees its own folder
     flavors=$(ls flavors | tr '\n' ' ')
-    podman build "${labels[@]}" "${secrets[@]}" --build-arg "FLAVOR={{ flavor }}" \
+    podman build "${labels[@]}" "${secrets[@]}" "${mounts[@]}" --build-arg "FLAVOR={{ flavor }}" \
         --build-arg "FLAVORS=$flavors" --pull=newer \
         --tag "{{ image(flavor) }}:{{ tag }}" --file Containerfile .
 

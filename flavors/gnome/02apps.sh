@@ -15,11 +15,6 @@ pacman -S --noconfirm \
     obs-studio \
     remmina
 
-# My own apps. Each script installs what its app needs
-bash /ctx/apps/stresser.sh
-bash /ctx/apps/blacksail.sh
-bash /ctx/apps/drydock.sh
-
-# Other apps
+# Apps from apps/. My own apps come from my private overlay (see build.sh)
 bash /ctx/apps/pcsx2.sh
 bash /ctx/apps/obsvkcapture.sh # needs obs-studio, from the list at the top

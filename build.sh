@@ -29,11 +29,24 @@ export GITHUB_AUTH=/tmp/github-auth.header
 # Copy system_files/ from the repo into the image root
 cp -avf /ctx/system_files/. /
 
+# The private overlay (my own apps), if this machine has one: just build mounts PRIVATE_DIR
+# (settings.env) at /private, and the overlay is the repo <IMAGE_NAME>-private in it. Its
+# flavors/<flavor>/ scripts run after the flavor's own. Builds without it (GitHub, forks) leave
+# it out.
+export OVERLAY=/private/$IMAGE_NAME-private
+private=()
+if [[ -d $OVERLAY/flavors/$FLAVOR ]]; then
+    private=("$OVERLAY/flavors/$FLAVOR"/*.sh)
+else
+    echo "=== No private overlay for $FLAVOR: building without it"
+fi
+
 # Run the scripts in this order, by number within each folder. The flavor's
 # 02apps.sh picks which apps it wants from apps/.
 for script in \
     /ctx/base/*.sh \
     /ctx/flavor/*.sh \
+    "${private[@]}" \
     /ctx/finish/*.sh
 do
     echo "=== Running ${script#/ctx/}"

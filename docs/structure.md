@@ -21,7 +21,7 @@ Then a stage of its own adds what Secure Boot needs: shim, and systemd-boot sign
 
 | Path | What it does |
 |---|---|
-| `settings.env` | Your values: image name, registry, language, keyboard, timezone |
+| `settings.env` | Your values: image name, registry, language, keyboard, timezone, and an optional private folder |
 | `Containerfile` | Builds bootc, then the image, then signs systemd-boot in a stage of its own |
 | `cosign-policy.sh` | The rule that our images must be signed with `keys/cosign.pub`, and the home registry over HTTP. Used by the image and the installer |
 | `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, then the settings from `settings.env` and the rule that updates must be signed |
@@ -65,7 +65,12 @@ Each file explains itself at the top. The ones that matter most:
 
 An app that isn't in the Arch repos gets its own script in `apps/` that fetches the latest upstream
 release (see `pcsx2.sh`) or builds it from source. One with a PKGBUILD needs one line: `apps/makepkg.sh`
-builds and installs it (see `drydock.sh`).
+builds and installs it (see `obsvkcapture.sh`).
 
-My own apps in `apps/` (Stresser, blacksail, Cryo Shade, drydock) are built from their GitHub repos.
-Keep or drop them in your flavor's `02apps.sh`. Leave drydock out: it only works with my setup.
+My own apps aren't in this repo: they're in a private overlay that only my own builds get. The
+public images on ghcr.io are built without it. `PRIVATE_DIR` in `settings.env` names a folder that
+`just build` mounts read-only at `/private`, if the machine has it. `build.sh` then runs the
+overlay's `flavors/<flavor>/*.sh` (the repo `<IMAGE_NAME>-private` in that folder) after the
+flavor's own scripts. `apps/makepkg.sh` reads `https://github.com/<owner>/<repo>` from
+`/private/<repo>` instead, so private repos build from local copies, with no token. Without the
+folder, nothing changes: you can ignore all of this, or use it for your own private extras.
