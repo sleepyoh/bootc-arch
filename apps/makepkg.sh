@@ -18,9 +18,13 @@ echo 'builder ALL=(root) NOPASSWD: /usr/bin/pacman' > /etc/sudoers.d/90-builder
 # the clone below and for the PKGBUILD's own git source. So scripts and PKGBUILDs keep their
 # GitHub URLs, written without .git (then git finds a bare <repo>.git as well as a working clone
 # <repo>), and the build needs no token. The copies belong to another user: safe.directory.
+# makepkg ignores the user's git config (GIT_CONFIG_GLOBAL=/dev/null) and reads only its own
+# /etc/makepkg.d/gitconfig, so the settings go there, and the builder's config includes it.
 if [[ -d /private ]]; then
-    sudo -u builder git config --global "url./private/.insteadOf" "https://github.com/${GITHUB_REPO%%/*}/"
-    sudo -u builder git config --global --add safe.directory '*'
+    mkdir -p /etc/makepkg.d
+    git config --file /etc/makepkg.d/gitconfig "url./private/.insteadOf" "https://github.com/${GITHUB_REPO%%/*}/"
+    git config --file /etc/makepkg.d/gitconfig --add safe.directory '*'
+    sudo -u builder git config --global include.path /etc/makepkg.d/gitconfig
 fi
 
 cd /tmp/makepkg
@@ -36,4 +40,5 @@ pacman -U --noconfirm ./*.pkg.tar.zst
 # Remove the builder user again, and its home with the build
 cd /
 rm /etc/sudoers.d/90-builder
+rm -f /etc/makepkg.d/gitconfig
 userdel -r builder
