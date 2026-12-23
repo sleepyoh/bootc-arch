@@ -15,3 +15,7 @@ systemctl enable virtqemud.socket virtnetworkd.socket virtstoraged.socket
 
 # Start the default NAT network along with libvirt (same as virsh net-autostart default)
 ln -s ../default.xml /etc/libvirt/qemu/networks/autostart/default.xml
+
+# swtpm keeps the certificates for the VMs' TPMs here. The package ships the folder, but /var is
+# emptied at the end of the build, so create it at boot (without it, a VM with a TPM can't start).
+echo 'd /var/lib/swtpm-localca 0750 tss root -' > /usr/lib/tmpfiles.d/swtpm-localca.conf
