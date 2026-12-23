@@ -10,7 +10,10 @@ Four parts, each small:
 | Signed updates | Machines only take images signed with this repo's key |
 
 Not covered: `/etc` and `/var` aren't sealed, an older signed image could be served as `latest`,
-and someone with two visits could catch the PIN with a fake prompt.
+and someone with two visits could catch the PIN with a fake prompt. One visit may be enough to run
+code as root after the next unlock: the boot partition isn't encrypted, and systemd accepts
+credentials from it that were sealed with the machine's own TPM (from systemd's documentation and
+source, not tested). The PIN still protects a stolen disk.
 
 ## Secure Boot
 

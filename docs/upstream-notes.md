@@ -4,7 +4,7 @@ What building this image taught us that the projects it's built on may want to k
 things worth a line in their docs. Not reported yet. Each item says what happened, what this repo
 does about it, and what to ask.
 
-Setup: Arch Linux, bootc 1.17.6 built from its release tag (no patches), composefs backend,
+Setup: Arch Linux, bootc 1.17.7 built from its release tag (no patches), composefs backend,
 systemd-boot, a signed UKI with the composefs digest in its command line, Secure Boot through
 Fedora's shim with our own MOK key, LUKS2 root on ext4, systemd 262, dracut 112, kernel 7.3.
 Tested on laptops, a desktop and VMs, December 2026.
