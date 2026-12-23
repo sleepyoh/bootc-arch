@@ -1,34 +1,43 @@
 #!/bin/bash
 # Create the first user on the console, before the login screen starts.
-# Run by first-user.service. Does nothing if a normal user (UID 1000-59999) exists.
+# Run by first-user.service. Does nothing if a normal user (UID 1000-59999) with a password exists.
 set -uo pipefail
 
-if awk -F: '$3 >= 1000 && $3 < 60000 { found = 1 } END { exit !found }' /etc/passwd; then
-    exit 0
-fi
+# useradd leaves "!" as the password until one is set. If the power went out before that, nobody
+# can log in (root is locked), so carry on with that user instead of exiting.
+name=""
+while IFS=: read -r user _ uid _; do
+    ((uid >= 1000 && uid < 60000)) || continue
+    [[ "$(getent shadow "$user" | cut -d: -f2)" == "!" ]] || exit 0
+    name=$user
+done </etc/passwd
 
 clear
-echo "Welcome. No user account exists yet, so let's create one."
-echo "It gets admin rights through sudo (wheel group). Root stays locked."
-echo
+if [[ -n "$name" ]]; then
+    echo "The user $name has no password yet, so let's set one."
+else
+    echo "Welcome. No user account exists yet, so let's create one."
+    echo "It gets admin rights through sudo (wheel group). Root stays locked."
+    echo
 
-while true; do
-    read -rp "Username: " name
-    if [[ ! "$name" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
-        echo "Use lowercase letters, digits, - or _, starting with a letter."
-        continue
-    fi
-    # useradd also makes a group of the same name, so a group's name is taken too (users, wheel)
-    if getent passwd "$name" >/dev/null || getent group "$name" >/dev/null; then
-        echo "That name is already taken."
-        continue
-    fi
-    # Anything else useradd refuses: ask again. passwd below would loop forever on a missing user
-    if useradd -m -G wheel "$name"; then
-        break
-    fi
-    echo "Couldn't create that user. Try another name."
-done
+    while true; do
+        read -rp "Username: " name
+        if [[ ! "$name" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]; then
+            echo "Use lowercase letters, digits, - or _, starting with a letter."
+            continue
+        fi
+        # useradd also makes a group of the same name, so a group's name is taken too (users, wheel)
+        if getent passwd "$name" >/dev/null || getent group "$name" >/dev/null; then
+            echo "That name is already taken."
+            continue
+        fi
+        # Anything else useradd refuses: ask again. passwd below would loop forever on a missing user
+        if useradd -m -G wheel "$name"; then
+            break
+        fi
+        echo "Couldn't create that user. Try another name."
+    done
+fi
 
 # passwd asks twice and repeats until it succeeds
 until passwd "$name"; do
@@ -36,5 +45,5 @@ until passwd "$name"; do
 done
 
 echo
-echo "User $name created. Starting the login screen..."
+echo "User $name is ready. Starting the login screen..."
 sleep 2
