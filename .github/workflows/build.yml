@@ -107,7 +107,10 @@ jobs:
           repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${image,,}"
           # -E: root's podman then finds the login above (in the runner user's home); without it
           # the push goes out without a login and ghcr.io answers 403
-          for tag in latest "$(date +%Y%m%d)"; do
-            sudo -E podman push --format oci --digestfile=/tmp/digestfile "localhost/$image:latest" "$repo:$tag"
-          done
+          push_as() {
+            sudo -E podman push --format oci --digestfile=/tmp/digestfile "localhost/$image:latest" "$repo:$1"
+          }
+          # latest goes last, once the image is signed: if signing fails, machines keep the old latest
+          push_as "$(date +%Y%m%d)"
           cosign sign -y --key env://COSIGN_PRIVATE_KEY --tlog-upload=false "$repo@$(< /tmp/digestfile)"
+          push_as latest

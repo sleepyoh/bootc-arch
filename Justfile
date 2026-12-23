@@ -144,7 +144,7 @@ uki flavor=default_flavor tag=default_tag:
     podman build {{ mok_secret }} --pull=never --build-arg IMAGE="$image" \
         --tag "$image" --file Containerfile.uki .
 
-# Push the built image to the local registry, as latest and today's date, and sign it with
+# Push the built image to the local registry, as today's date and latest, and sign it with
 # keys/cosign.key. Installed systems only take signed images (cosign-policy.sh).
 [group('Image')]
 push flavor=default_flavor tag=default_tag:
@@ -153,12 +153,15 @@ push flavor=default_flavor tag=default_tag:
     repo="{{ registry }}/{{ image(flavor) }}"
     digestfile=$(mktemp)
     # bootc's composefs backend can only pull the OCI format
-    for push_tag in latest "$(date +%Y%m%d)"; do
+    push_as() {
         podman push --tls-verify={{ if registry_insecure == "true" { "false" } else { "true" } }} --format oci \
-            --digestfile "$digestfile" "localhost/{{ image(flavor) }}:{{ tag }}" "$repo:$push_tag"
-    done
+            --digestfile "$digestfile" "localhost/{{ image(flavor) }}:{{ tag }}" "$repo:$1"
+    }
+    # latest goes last, once the image is signed: if signing fails, machines keep the old latest
+    push_as "$(date +%Y%m%d)"
     if [[ ! -f keys/cosign.key ]]; then
         echo "No keys/cosign.key: the pushed image is unsigned" >&2
+        push_as latest
         exit 0
     fi
     # One signature covers both tags (same image). cosign v2: podman and bootc can't read v3's
@@ -171,6 +174,7 @@ push flavor=default_flavor tag=default_tag:
         sign -y --key /cosign.key --tlog-upload=false \
         {{ if registry_insecure == "true" { "--allow-http-registry --allow-insecure-registry" } else { "" } }} \
         "$repo@$(cat "$digestfile")"
+    push_as latest
     rm "$digestfile"
 
 # Install the built image to bootable.img, for testing in a VM
