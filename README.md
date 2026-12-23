@@ -88,6 +88,7 @@ images.
 - [Structure](docs/structure.md): which file does what, and where to add packages, apps and flavors
 - [Security](docs/security.md): Secure Boot, sealing, encryption, signed updates and keys
 - [Installer](installer/README.md): how the installer works
+- [Upstream notes](docs/upstream-notes.md): bugs, workarounds and lessons from building bootc + UKI on Arch
 
 ## Credits
 
