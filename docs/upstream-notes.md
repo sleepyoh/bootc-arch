@@ -167,6 +167,12 @@ doesn't exist, and `registries.d` and `registries.conf.d` from `/usr/share/conta
 inside the sealed `/usr`, and updates to them reach every machine. The distro's default
 `/etc/containers/policy.json` has to be removed, or it wins (`cosign-policy.sh`, `base/04settings.sh`).
 
+bootc has no setting for a policy of its own, so a strict one also keeps podman and toolbox from
+pulling anything else. `/usr/bin/bootc` here is a wrapper that sets `CONTAINERS_POLICY_JSON` to a
+stricter file for bootc only (`base/05bootc.sh`).
+
+- **Ask:** could bootc read a policy of its own, if there is one?
+
 ### Secure Boot on a distro without its own shim
 
 **Status:** docs suggestion, not reported yet.

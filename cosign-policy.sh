@@ -4,7 +4,8 @@ set -euo pipefail
 # The rule that podman and bootc only take our images signed with cosign (keys/cosign.pub), for the
 # image (base/04settings.sh) and the installer stick (installer/build.sh) alike:
 #   - signed: everything in REGISTRY, and on ghcr.io our flavors' repos (everyone else's are there
-#     too). Other images are accepted unchecked.
+#     too). Other images are accepted unchecked, so podman and toolbox can pull anything; bootc gets
+#     a stricter policy made from this one, which refuses them (base/05bootc.sh)
 #   - also, with REGISTRY_INSECURE=true: REGISTRY over plain HTTP
 #
 #   cosign-policy.sh <root> <policy file> <flavor>...

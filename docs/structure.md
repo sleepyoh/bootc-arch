@@ -25,7 +25,7 @@ Then a stage of its own adds what Secure Boot needs: shim, and systemd-boot sign
 | `Justfile` | The commands: build, rechunk, push, test in a VM. Run `just` for the list |
 | `Containerfile` | Builds bootc, then the image, then signs systemd-boot in a stage of its own |
 | `cosign-policy.sh` | The rule that our images must be signed with `keys/cosign.pub`, and the home registry over HTTP. Used by the image and the installer |
-| `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, then the settings from `settings.env` and the rule that updates must be signed |
+| `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, the settings from `settings.env`, and the rule that bootc only takes signed images |
 | `flavors/` | One folder per flavor: its desktop, login screen and apps |
 | `apps/` | Apps from outside the Arch repos. Only run if a flavor's `02apps.sh` lists them |
 | `finish/` | Services, initramfs, menu cleanup, then the `/var` layout bootc needs |

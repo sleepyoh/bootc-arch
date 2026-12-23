@@ -7,7 +7,7 @@ Four parts, each small:
 | Secure Boot | The system's boot files only start when signed with this repo's key |
 | Sealed image | The signature also covers the initramfs, the kernel command line and all of `/usr` |
 | LUKS + TPM with PIN | The disk is useless without the passphrase, or the TPM plus the PIN |
-| Signed updates | This project's images are only accepted when signed with this repo's key |
+| Signed updates | bootc only accepts images signed with this repo's key |
 
 **Not covered:**
 
@@ -86,13 +86,31 @@ after a few wrong tries. Use digits: the PIN is typed with the console keyboard 
 
 ## Signed updates
 
-podman and bootc refuse this project's images, before download, unless they're signed with the key in
-`keys/cosign.pub`. That covers everything in your own registry (`REGISTRY`) and the flavors on
-ghcr.io, and the installer checks the same. Images from anywhere else aren't checked.
+bootc only takes images from a registry when they're signed with the key in `keys/cosign.pub`,
+whether you upgrade or switch. Anything else is refused before download, and the installer checks
+the same. podman and toolbox can still pull any other image.
 
-The rules are in `/usr/share/containers/policy.json`, part of the sealed image. A machine's own
-`/etc/containers/policy.json` overrides them, so normally there is none. If the key is ever
-replaced, put a copy with the new key there, and delete it once the machine runs the new images.
+- **Stops:** a changed image in the registry, and switching to a wrong image by mistake.
+- **Doesn't stop:** someone with root on the machine, who can change the rules.
+
+Installing is the exception: podman downloads the image and checks its signature, then bootc installs
+that local copy without checking again. So bootc also accepts an image from root's local podman
+storage, but only when told to with `--transport containers-storage`.
+
+bootc's rules are in `/usr/share/containers/bootc-policy.json`, part of the sealed image, and
+`/usr/bin/bootc` is a small wrapper that makes bootc use them (`base/05bootc.sh`). podman has its own
+in `policy.json` next to it.
+
+**If the key is ever replaced**, installed machines still expect the old one. Copy the new public key
+to each machine and use it for one update (with your `IMAGE_NAME` for `bootc-arch`):
+
+```shell
+sed "s|/usr/share/pki/containers/bootc-arch.pub|$PWD/cosign.pub|" \
+    /usr/share/containers/bootc-policy.json > new-key.json
+sudo CONTAINERS_POLICY_JSON="$PWD/new-key.json" bootc upgrade
+```
+
+After a restart the new key is part of the image, and a normal `bootc upgrade` works again.
 
 Check a prebuilt image yourself (the signatures aren't in cosign's public transparency log, hence
 the last option):

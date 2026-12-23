@@ -8,7 +8,7 @@ If you know Universal Blue, it's the same idea on Arch.
 - **Sealed**: one signed file (a UKI) holds the kernel and initramfs and covers all of `/usr`. With
   Secure Boot on, they boot exactly as they were built.
 - **Encrypted**: the installer sets up LUKS2, and the TPM can unlock it with a PIN.
-- **Signed updates**: this project's images are only accepted when signed with this repo's key.
+- **Signed updates**: machines only update to images signed with this repo's key.
 
 ## How it fits together
 

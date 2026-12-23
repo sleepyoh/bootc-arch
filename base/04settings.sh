@@ -39,6 +39,6 @@ ln -sf "/usr/share/zoneinfo/$TIMEZONE" /etc/localtime
 # shellcheck disable=SC2086 # one argument per flavor
 bash /ctx/cosign-policy.sh / /usr/share/containers/policy.json $FLAVORS
 # The rules live in /usr, sealed with the rest of the image. containers-common also ships its
-# default policy as /etc/containers/policy.json, which would override them: remove it. /etc then
-# only has a policy.json if a machine adds its own (docs/security.md)
+# default policy as /etc/containers/policy.json, which would override them: remove it. bootc's own,
+# stricter rules: 05bootc.sh
 rm /etc/containers/policy.json
