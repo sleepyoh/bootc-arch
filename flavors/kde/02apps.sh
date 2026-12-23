@@ -10,6 +10,7 @@ pacman -S --noconfirm \
     steam \
     telegram-desktop \
     code \
+    zed \
     mission-center \
     obs-studio \
     remmina \

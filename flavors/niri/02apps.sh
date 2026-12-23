@@ -22,6 +22,7 @@ pacman -S --noconfirm \
     steam \
     telegram-desktop \
     code \
+    zed \
     obs-studio \
     remmina
 
