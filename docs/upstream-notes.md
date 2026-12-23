@@ -1,8 +1,16 @@
 # Notes for upstream
 
 What building this image taught us that the projects it's built on may want to know: bugs, and
-things worth a line in their docs. Not reported yet. Each item says what happened, what this repo
-does about it, and what to ask.
+things worth a line in their docs. Some findings are reported upstream, some are already known, and
+others are workarounds or documentation suggestions. Each item records what happened, what this repo
+does about it, and its current status (checked 2026-12-23):
+
+- **Unresolved**: no fix, and nothing done about it here
+- **Workaround**: handled in this repo, not fixed upstream
+- **Reported**: there is an open upstream issue or pull request
+- **Merged**: fixed upstream, not in a release yet
+- **Fixed upstream**: in a release
+- **Docs suggestion**: works as intended, but worth documenting
 
 Setup: Arch Linux, bootc 1.17.7 built from its release tag (no patches), composefs backend,
 systemd-boot, a signed UKI with the composefs digest in its command line, Secure Boot through
@@ -12,6 +20,8 @@ Tested on laptops, a desktop and VMs, December 2026.
 ## bootc
 
 ### Sealed UKI refused because of sub-second modification times
+
+**Status:** workaround, not reported yet.
 
 - **Symptom:** every installed system refused a new image with "built with an incompatible
   composefs-rs version". The message points at a version mismatch. The real cause was a different
@@ -30,6 +40,8 @@ Tested on laptops, a desktop and VMs, December 2026.
 
 ### systemd-sysusers never runs after an upgrade
 
+**Status:** workaround, not reported yet.
+
 - **Symptom:** a package that adds a system user (here Plasma Login Manager's `plasmalogin`) worked
   on fresh installs, but upgraded machines never got the user.
 - **Cause:** `systemd-sysusers.service` has `ConditionNeedsUpdate=/etc`, which compares `/usr`
@@ -42,29 +54,46 @@ Tested on laptops, a desktop and VMs, December 2026.
 
 ### `bootc container lint` wants chcon without SELinux
 
+**Status:** reported by others (bootc-dev/bootc#2564, open). Only a warning here, so no
+workaround.
+
 - **Symptom:** `Lint warning: runtime-deps: Missing required runtime dependencies: chcon`.
 - **Cause:** Arch's coreutils doesn't build `chcon`, and this bootc is built without the selinux
   feature, so it never needs it.
-- **Ask:** skip that dependency when bootc is built without SELinux.
+- **Ask:** skip that dependency when bootc is built without SELinux, as comments on the issue
+  already suggest.
 
-### Already known upstream
+### Type 1 ↔ UKI upgrades refused
 
-- Type 1 ↔ UKI upgrades refused ("Conflicting boot types"): bootc-dev/bootc#2556. Our patch
-  that allows the move (it moved two machines) was submitted by someone else, with credit, as
-  bootc-dev/bootc#2776. Still open 2026-12-23.
-- No ESP automount with an encrypted root: `/boot` stayed empty, `bootctl` couldn't find the ESP,
-  and `systemd-boot-update.service` quietly stopped updating systemd-boot. The cause was bootc, not
-  systemd: its initramfs pointed `/run/systemd/volatile-root` at the unlocked dm-crypt volume, so
-  systemd-gpt-auto-generator looked for the ESP there instead of on the disk. Fixed in bootc 1.17.7
-  (bootc-dev/bootc#2651), so our workaround (a generator that mounted the partition systemd-boot
-  started from) is gone.
-- Installing from a `docker-archive` fails, an `oci-archive` works: composefs/composefs-rs#452.
-- cosign v3's signatures can't be read by podman and bootc: containers/container-libs#388. We sign
-  with cosign v2.
+**Status:** reported (bootc-dev/bootc#2556), fix proposed in bootc-dev/bootc#2776, both open.
+
+bootc stops with "Conflicting boot types". Our patch that allows the move (it moved two machines) was
+submitted by someone else, with credit, as that pull request. This repo no longer carries it: a
+Type 1 install has to be reinstalled to get a UKI.
+
+### No ESP automount with an encrypted root
+
+**Status:** fixed upstream in bootc 1.17.7 (bootc-dev/bootc#2651).
+
+`/boot` stayed empty, `bootctl` couldn't find the ESP, and `systemd-boot-update.service` quietly
+stopped updating systemd-boot. The cause was bootc, not systemd: its initramfs pointed
+`/run/systemd/volatile-root` at the unlocked dm-crypt volume, so systemd-gpt-auto-generator looked
+for the ESP there instead of on the disk. Our workaround (a generator that mounted the partition
+systemd-boot started from) is gone.
+
+### Installing from a `docker-archive` fails
+
+**Status:** reported (composefs/composefs-rs#452, open). Workaround: use an `oci-archive`.
+
+### cosign v3 signatures can't be read by podman and bootc
+
+**Status:** reported (containers/container-libs#388, open). Workaround: we sign with cosign v2.
 
 ## systemd and dracut
 
 ### Passphrase prompt gives up after 90 seconds
+
+**Status:** workaround, not reported yet.
 
 - **Symptom:** waiting longer than 90 s at the disk passphrase prompt (UKI, root found and unlocked
   by gpt-auto) ended in emergency mode.
@@ -76,16 +105,20 @@ Tested on laptops, a desktop and VMs, December 2026.
 
 ### "Could not extend PCR" after a TPM unlock
 
+**Status:** unresolved, not reported yet. Harmless for us: we bind to PCR 0 and 7.
+
 - **Symptom:** after unlocking with the TPM, the boot log shows "Could not extend PCR" and "Could not
   extend NvPCR".
 - **Cause:** systemd-cryptsetup wants to measure the volume into PCR 15 through `systemd-pcrextend`,
   which isn't in the initramfs. Adding dracut's module for it didn't help: it doesn't bring the
   socket `systemd-pcrextend` needs.
-- **Status:** harmless for us (we bind to PCR 0 and 7). Worth a dracut issue.
+- **Ask:** should dracut's module include the socket?
 
 ## Kernel
 
 ### fs-verity on btrfs reported corruption
+
+**Status:** workaround (ext4), not reported yet: we have no reproducer.
 
 - **Symptom:** with the root on btrfs, fs-verity reported "FILE CORRUPTED" for Mesa's libgallium
   during boot. The same image on ext4 never did. We moved to ext4 and didn't reduce it to a
@@ -95,6 +128,8 @@ Tested on laptops, a desktop and VMs, December 2026.
 ## Worth a line in the docs
 
 ### A TPM bound to PCR 7 unlocks for any image signed with the same key
+
+**Status:** docs suggestion, not reported yet.
 
 PCR 7 records which certificate approved the boot, not what booted. With public images signed by
 one key, anyone can make a USB stick from one of them (`bootc install` plus shim, no key needed). It
@@ -112,6 +147,8 @@ in a VM (OVMF with Secure Boot, swtpm, our MOK enrolled).
 
 ### Enable links belong in /usr on non-Fedora bases
 
+**Status:** docs suggestion, not reported yet.
+
 Arch, unlike Fedora, never applies presets when packages are installed. `systemctl enable` in a
 Containerfile writes links to `/etc`, which on an installed system is the machine's own: when a later
 image pointed `display-manager.service` at another login screen, installed machines kept the old
@@ -122,6 +159,8 @@ We move every enable link to `/usr/lib/systemd/{system,user}` at the end of the 
 
 ### The signature policy can live in /usr/share/containers
 
+**Status:** docs suggestion, not reported yet.
+
 containers/image reads `/usr/share/containers/policy.json` when `/etc/containers/policy.json`
 doesn't exist, and `registries.d` and `registries.conf.d` from `/usr/share/containers` too, with an
 `/etc` file of the same name overriding. bootc honors all of it. That puts the signature rules
@@ -130,12 +169,16 @@ inside the sealed `/usr`, and updates to them reach every machine. The distro's 
 
 ### Secure Boot without a distro shim
 
+**Status:** docs suggestion, not reported yet.
+
 Fedora's Microsoft-signed shim as `EFI/BOOT/BOOTX64.EFI`, with our signed systemd-boot as
 `grubx64.efi` next to it, boots on any PC with Secure Boot on once the MOK is enrolled.
 `bootctl update` recognizes that `grubx64.efi` and keeps it current, and leaves shim alone
 (`system_files/usr/libexec/install-shim`).
 
 ### Writing your own installer around bootc install to-filesystem
+
+**Status:** docs suggestion, not reported yet.
 
 - The image has to be in the host's own podman store at `/var/lib/containers`, because bootc reads
   it through `/proc/1/root`. To keep a live system's RAM free, we bind-mount a folder on the target
@@ -146,6 +189,8 @@ Fedora's Microsoft-signed shim as `EFI/BOOT/BOOTX64.EFI`, with our signed system
   gpt-auto (the partition type), not by `rd.luks.name`.
 
 ### Building a sealed UKI on small machines
+
+**Status:** docs suggestion, not reported yet.
 
 `bootc container ukify` copies the whole image (about 11 GB here) into a temporary composefs
 repository in `/var/tmp`. A tmpfs there runs GitHub's runners and small build hosts out of memory:
