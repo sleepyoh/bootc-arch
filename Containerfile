@@ -37,6 +37,7 @@ RUN pacman -Syu --noconfirm make git rust go-md2man ostree glibc pkgconf
 RUN --mount=type=cache,id=bootc-build,dst=/cache \
     tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/bootc-dev/bootc.git 'v*' | \
         grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+$' | head -1) && \
+    { [ -n "$tag" ] || { echo "Could not look up bootc's newest release" >&2; exit 1; }; } && \
     if "/cache/$tag/usr/bin/bootc" --version 2>/dev/null; then \
         echo "bootc $tag from the build cache"; \
     else \
