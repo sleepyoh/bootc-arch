@@ -36,11 +36,13 @@ efi=gpt_part2_efi.img
 
 # The UKI, with the command line from the boot entry (mkarchiso filled in the ISO's UUID there),
 # plus the serial console. tty0 last, so the screen stays the main console
+# --no-sign-kernel: only the UKI is signed, not the kernel inside it, like Containerfile.uki
 options=$(sed -n 's/^options[[:space:]]*//p' entry.conf)
 [[ -n "$options" ]] || { echo "No options line in $entry" >&2; exit 1; }
 ukify build --linux vmlinuz --initrd initramfs.img \
     --cmdline "$options console=ttyS0,115200 console=tty0" \
-    --signtool sbsign --secureboot-private-key "$key" --secureboot-certificate "$cert" \
+    --signtool sbsign --no-sign-kernel \
+    --secureboot-private-key "$key" --secureboot-certificate "$cert" \
     --output installer.efi
 sbverify --cert "$cert" installer.efi
 # The same entry, starting the UKI instead of a kernel and initramfs

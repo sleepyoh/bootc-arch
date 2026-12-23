@@ -23,6 +23,8 @@ RUN --mount=type=tmpfs,dst=/tmp \
 # /var/tmp on disk, not a tmpfs: computing the digest copies the whole image (~11 GB) into a
 # temporary composefs repository there, more than the RAM of GitHub's runners or the build server.
 # A cache mount is never part of the image; it's emptied again at the end of the step.
+# --no-sign-kernel: only the UKI is signed, never the kernel inside it (keys/sign.sh says why).
+# ukify's documented default is to sign both.
 RUN --mount=type=bind,from=split,target=/target \
     --mount=type=bind,source=keys/MOK.crt,target=/run/MOK.crt \
     --mount=type=secret,id=mok_key,required=true \
@@ -30,7 +32,7 @@ RUN --mount=type=bind,from=split,target=/target \
     --mount=type=cache,id=uki-var-tmp,dst=/var/tmp \
     kver=$(ls /usr/lib/modules) && mkdir /out && \
     { bootc container ukify --rootfs /target --kernel-dir "/usr/lib/modules/$kver" -- \
-        --output "/out/$kver.efi" --signtool sbsign \
+        --output "/out/$kver.efi" --signtool sbsign --no-sign-kernel \
         --secureboot-private-key /run/secrets/mok_key --secureboot-certificate /run/MOK.crt; \
       status=$?; rm -rf /var/tmp/* /var/tmp/.[!.]*; [ $status -eq 0 ]; } && \
     sbverify --cert /run/MOK.crt "/out/$kver.efi"
