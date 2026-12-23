@@ -1,0 +1,25 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
+  "logo": { "source": "arch_small", "padding": { "top": 1, "left": 2, "right": 3 } },
+  "display": { "separator": "  ", "key": { "width": 11 } },
+  "modules": [
+    "title",
+    "break",
+    { "type": "command", "key": "Image", "text": ". /usr/lib/os-release; echo \"${IMAGE_ID:-$PRETTY_NAME} ${IMAGE_VERSION:-}\"" },
+    { "type": "kernel", "key": "Kernel", "format": "{release}" },
+    { "type": "packages", "key": "Packages" },
+    { "type": "uptime", "key": "Uptime" },
+    "break",
+    { "type": "de", "key": "Desktop" },
+    { "type": "wm", "key": "WM" },
+    { "type": "terminal", "key": "Terminal" },
+    { "type": "shell", "key": "Shell" },
+    "break",
+    { "type": "cpu", "key": "CPU" },
+    { "type": "gpu", "key": "GPU", "format": "{name}" },
+    { "type": "memory", "key": "Memory" },
+    { "type": "disk", "key": "Sysroot", "folders": "/sysroot", "format": "{size-used} / {size-total} ({size-percentage})" },
+    "break",
+    "colors"
+  ]
+}

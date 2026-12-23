@@ -49,6 +49,7 @@ Each file explains itself at the top. The ones that matter most:
 | `usr/bin/tpm-enroll` | Lets the TPM unlock the disk with a PIN, or `--remove` it again |
 | `usr/lib/systemd/system/fstrim.service.d/` | The weekly TRIM covers every mounted disk, not only the ones in `/etc/fstab` |
 | `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot |
+| `etc/fastfetch/config.jsonc` | What `fastfetch` shows, with the image and its version. A user's own `~/.config/fastfetch/config.jsonc` wins |
 | `etc/tmpfiles.d/` | Keeps systemd from creating `/home`, `/srv`, `/root` as folders: they're links into `/var` |
 
 ## Changing things
