@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="bootc-arch: a seal shaped like a mountain peak, in a shipping container">
+<defs>
+<clipPath id="body"><path d="M256 22C266 22 272 32 278 46C306 112 368 214 384 320H128C144 214 206 112 234 46C240 32 246 22 256 22Z"/></clipPath>
+<clipPath id="front"><rect x="66" y="318" width="380" height="110"/></clipPath>
+</defs>
+<!-- the open top of the crate -->
+<path d="M80 279H432L455 306H57Z" fill="#78298b" stroke="#4a145c" stroke-width="10" stroke-linejoin="round"/>
+<!-- tail -->
+<path d="M96 306C100 280 92 262 80 244C58 240 38 226 36 204C35 194 46 190 54 195C66 202 76 210 84 220C84 206 88 192 98 184C106 178 117 183 117 194C118 212 112 228 106 240C122 260 134 282 134 306Z" fill="#1793d1"/>
+<path d="M106 240C122 260 134 282 134 306H118C118 280 110 262 98 246Z" fill="#0f699c"/>
+<!-- seal -->
+<path d="M256 22C266 22 272 32 278 46C306 112 368 214 384 320H128C144 214 206 112 234 46C240 32 246 22 256 22Z" fill="#1793d1"/>
+<g clip-path="url(#body)">
+<path d="M256 22C253 32 251 40 247 50C216 122 160 214 134 296L100 330V0H256Z" fill="#5cbeec"/>
+<path d="M256 22C261 32 263 40 267 50C296 122 344 208 378 296L412 330V0H256Z" fill="#0f699c"/>
+<ellipse cx="256" cy="326" rx="74" ry="66" fill="#d6ecf7"/>
+</g>
+<circle cx="213" cy="186" r="18" fill="#101420"/><circle cx="207" cy="179" r="6.5" fill="#fff"/><circle cx="219" cy="193" r="3" fill="#fff" opacity=".7"/><circle cx="299" cy="186" r="18" fill="#101420"/><circle cx="293" cy="179" r="6.5" fill="#fff"/><circle cx="305" cy="193" r="3" fill="#fff" opacity=".7"/>
+<g transform="translate(256 217) scale(1.18) translate(-256 -215)">
+<ellipse cx="241" cy="217" rx="21" ry="18" fill="#d6ecf7"/><ellipse cx="271" cy="217" rx="21" ry="18" fill="#d6ecf7"/>
+<path d="M243 201Q256 195 269 201C270 209 262 215 256 215C250 215 242 209 243 201Z" fill="#101420"/>
+<path d="M256 213V220M241 221Q249 230 256 220Q263 230 271 221" fill="none" stroke="#101420" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<!-- crate -->
+<rect x="48" y="300" width="416" height="172" rx="10" fill="#4a145c"/>
+<path d="M56 468H116V484Q116 490 110 490H62Q56 490 56 484ZM396 468H456V484Q456 490 450 490H402Q396 490 396 484Z" fill="#4a145c"/>
+<rect x="66" y="318" width="380" height="110" fill="#9333aa"/>
+<g clip-path="url(#front)"><path d="M92 318V428" stroke="#ae68d9" stroke-width="9"/><path d="M103 318V428" stroke="#78298b" stroke-width="9"/><path d="M130 318V428" stroke="#ae68d9" stroke-width="9"/><path d="M141 318V428" stroke="#78298b" stroke-width="9"/><path d="M168 318V428" stroke="#ae68d9" stroke-width="9"/><path d="M179 318V428" stroke="#78298b" stroke-width="9"/><path d="M333 318V428" stroke="#ae68d9" stroke-width="9"/><path d="M344 318V428" stroke="#78298b" stroke-width="9"/><path d="M371 318V428" stroke="#ae68d9" stroke-width="9"/><path d="M382 318V428" stroke="#78298b" stroke-width="9"/><path d="M409 318V428" stroke="#ae68d9" stroke-width="9"/><path d="M420 318V428" stroke="#78298b" stroke-width="9"/></g>
+<g><rect x="66" y="434" width="19.5" height="20" fill="#5cbeec"/><rect x="85" y="434" width="19.5" height="20" fill="#1793d1"/><rect x="104" y="434" width="19.5" height="20" fill="#9333aa"/><rect x="123" y="434" width="19.5" height="20" fill="#1793d1"/><rect x="142" y="434" width="19.5" height="20" fill="#5cbeec"/><rect x="161" y="434" width="19.5" height="20" fill="#d8a4e4"/><rect x="180" y="434" width="19.5" height="20" fill="#5cbeec"/><rect x="199" y="434" width="19.5" height="20" fill="#9333aa"/><rect x="218" y="434" width="19.5" height="20" fill="#d8a4e4"/><rect x="237" y="434" width="19.5" height="20" fill="#1793d1"/><rect x="256" y="434" width="19.5" height="20" fill="#9333aa"/><rect x="275" y="434" width="19.5" height="20" fill="#5cbeec"/><rect x="294" y="434" width="19.5" height="20" fill="#9333aa"/><rect x="313" y="434" width="19.5" height="20" fill="#1793d1"/><rect x="332" y="434" width="19.5" height="20" fill="#5cbeec"/><rect x="351" y="434" width="19.5" height="20" fill="#d8a4e4"/><rect x="370" y="434" width="19.5" height="20" fill="#1793d1"/><rect x="389" y="434" width="19.5" height="20" fill="#9333aa"/><rect x="408" y="434" width="19.5" height="20" fill="#5cbeec"/><rect x="427" y="434" width="19.5" height="20" fill="#d8a4e4"/></g>
+<!-- power button -->
+<circle cx="256" cy="373" r="49" fill="#d8a4e4"/>
+<path d="M238 353A27 27 0 1 0 274 353M256 341V370" fill="none" stroke="#78298b" stroke-width="10" stroke-linecap="round"/>
+<!-- flippers over the rim -->
+<g id="f"><path d="M132 298C137 276 152 268 168 274C190 282 200 304 198 326C196 346 188 357 175 356C152 354 130 330 132 298Z" fill="#1793d1"/><path d="M132 300C131 331 152 354 175 356C188 357 196 346 198 328C184 346 150 336 132 300Z" fill="#0f699c"/></g>
+<use href="#f" transform="matrix(-1 0 0 1 512 0)"/>
+</svg>

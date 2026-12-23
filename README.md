@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" width="200" alt="bootc-arch logo: a seal shaped like a mountain peak, in a shipping container">
+</p>
+
 # bootc-arch
 
 An atomic, immutable Arch Linux desktop as a bootable container

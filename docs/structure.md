@@ -35,6 +35,7 @@ Then a stage of its own adds what Secure Boot needs: shim, and systemd-boot sign
 | `installer/` | The installer ISO ([its README](../installer/README.md)) |
 | `.github/workflows/` | Daily image builds to ghcr.io, and the ISO release |
 | `docs/upstream-notes.md` | Bugs and lessons worth reporting to bootc, systemd and others |
+| `docs/logo.svg` | The logo at the top of the README |
 
 ## system_files
 
