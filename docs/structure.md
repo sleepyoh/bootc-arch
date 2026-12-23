@@ -43,7 +43,6 @@ Each file explains itself at the top. The ones that matter most:
 | File | Why it's there |
 |---|---|
 | `usr/libexec/first-user` (+ `first-user.service`) | Asks for a username and password on the console at first boot |
-| `usr/lib/systemd/system-generators/esp-automount` | Mounts the EFI partition at `/boot` when the root is encrypted (systemd's own doesn't) |
 | `usr/lib/dracut/modules.d/99wait-for-passphrase/` | Waits at the disk passphrase prompt as long as it takes, instead of failing after 90 s |
 | `usr/lib/bootc/kargs.d/10-rw.toml` | `rw`, the only kernel option needed |
 | `usr/libexec/install-shim`, `usr/bin/secureboot-enroll` | Put shim on the EFI partition; enroll the key on a machine installed with Secure Boot off |

@@ -49,25 +49,20 @@ Tested on laptops, a desktop and VMs, December 2026.
 
 ### Already known upstream
 
-- Type 1 ↔ UKI upgrades refused ("Conflicting boot types"): bootc-dev/bootc#2556. We have a patch
-  that allows the move (it moved two machines); not offered yet.
+- Type 1 ↔ UKI upgrades refused ("Conflicting boot types"): bootc-dev/bootc#2556. Our patch
+  that allows the move (it moved two machines) was submitted by someone else, with credit, as
+  bootc-dev/bootc#2776. Still open 2026-12-23.
+- No ESP automount with an encrypted root: `/boot` stayed empty, `bootctl` couldn't find the ESP,
+  and `systemd-boot-update.service` quietly stopped updating systemd-boot. The cause was bootc, not
+  systemd: its initramfs pointed `/run/systemd/volatile-root` at the unlocked dm-crypt volume, so
+  systemd-gpt-auto-generator looked for the ESP there instead of on the disk. Fixed in bootc 1.17.7
+  (bootc-dev/bootc#2651), so our workaround (a generator that mounted the partition systemd-boot
+  started from) is gone.
 - Installing from a `docker-archive` fails, an `oci-archive` works: composefs/composefs-rs#452.
 - cosign v3's signatures can't be read by podman and bootc: containers/container-libs#388. We sign
   with cosign v2.
 
 ## systemd and dracut
-
-### No ESP automount with an encrypted root
-
-- **Symptom:** `/boot` stayed empty. `bootctl` couldn't find the ESP, so `systemd-boot-update.service`
-  quietly stopped updating systemd-boot.
-- **Cause (as far as we can tell):** with the root on a dm-crypt mapping, systemd-gpt-auto-generator
-  looks for the ESP next to the mapping, which has no partition table. udev's
-  `/dev/disk/by-designator/esp` link stayed "tentative", so a mount on it waited forever.
-- **Workaround:** our own generator mounts the partition systemd-boot started from
-  (`LoaderDevicePartUUID`) at `/boot` as an automount
-  (`system_files/usr/lib/systemd/system-generators/esp-automount`).
-- **Ask:** should gpt-auto fall back to `LoaderDevicePartUUID` when the root is encrypted?
 
 ### Passphrase prompt gives up after 90 seconds
 
