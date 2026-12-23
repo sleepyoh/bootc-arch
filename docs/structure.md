@@ -47,6 +47,7 @@ Each file explains itself at the top. The ones that matter most:
 | `usr/lib/bootc/kargs.d/10-rw.toml` | `rw`, the only kernel option needed |
 | `usr/libexec/install-shim`, `usr/bin/secureboot-enroll` | Put shim on the EFI partition; enroll the key on a machine installed with Secure Boot off |
 | `usr/bin/tpm-enroll` | Lets the TPM unlock the disk with a PIN, or `--remove` it again |
+| `usr/lib/systemd/system/fstrim.service.d/` | The weekly TRIM covers every mounted disk, not only the ones in `/etc/fstab` |
 | `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot |
 | `etc/tmpfiles.d/` | Keeps systemd from creating `/home`, `/srv`, `/root` as folders: they're links into `/var` |
 
