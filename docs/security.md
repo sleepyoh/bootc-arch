@@ -7,7 +7,7 @@ Four parts, each small:
 | Secure Boot | The system's boot files only start when signed with this repo's key |
 | Sealed image | The signature also covers the initramfs, the kernel command line and all of `/usr` |
 | LUKS + TPM with PIN | The disk is useless without the passphrase, or the TPM plus the PIN |
-| Signed updates | This project's images are only accepted when signed with this repo's key |
+| Signed updates | An update only installs if it's signed with this repo's key |
 
 **Not covered:**
 
