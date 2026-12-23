@@ -1,12 +1,25 @@
 # bootc-arch
 
-An Arch Linux [bootc](https://github.com/bootc-dev/bootc) image: the whole OS is a container image
-built from a few small scripts, and a machine updates by pulling the next build. Based on the
-[bootcrew](https://github.com/bootcrew/mono) Arch image.
+An atomic, immutable Arch Linux desktop as a bootable container
+([bootc](https://github.com/bootc-dev/bootc)), built to be forked and made your own. The whole OS is
+one signed image, built from a few small scripts, and a machine updates by pulling the next build.
+If you know Universal Blue, it's the same idea on Arch.
 
-- **Sealed**: with Secure Boot on, the kernel, initramfs and `/usr` boot exactly as they were built.
+- **Sealed**: with UKI and Secure Boot, the kernel, initramfs and `/usr` boot exactly as they were
+  built.
 - **Encrypted**: the installer sets up LUKS2, and the TPM can unlock it with a PIN.
 - **Signed updates**: machines only accept images signed with this repo's key.
+
+## How it fits together
+
+```text
+settings.env       your values: image name, registry, locale, keyboard
+base/              every image: kernel, drivers, CLI tools
+flavors/<name>/    one desktop and its apps
+finish/            services, initramfs, cleanup
+      ↓  just build, rechunk, push
+<registry>/bootc-arch-<name>    signed image, ready for bootc upgrade
+```
 
 One base, several flavors:
 
@@ -15,12 +28,14 @@ One base, several flavors:
 - `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty
   ([details](flavors/niri/README.md))
 
-It's my personal image for my own computers: the package lists are what I use, and it changes
-whenever I like. It's built to be easy to change, so fork it if it's useful to you. Still
-experimental.
+## Using it
 
-No support: I don't help with installs or take feature requests. If you're building your own image
-from this and have a question, open an issue and I may answer.
+This is my personal setup, in daily use on several computers at home. The package lists are what I
+use, and they change when my needs do. So rather than relying on my images, fork the repo and
+[make it yours](#make-it-yours).
+
+I can't offer install help or take feature requests, but if you're building your own image from this
+and get stuck, you're welcome to open an issue. I'll answer when I can.
 
 ## Install
 
@@ -76,5 +91,5 @@ images.
 
 ## Credits
 
-Built on [bootcrew/mono](https://github.com/bootcrew/mono) and
+Based on the Arch image from [bootcrew/mono](https://github.com/bootcrew/mono), and built on
 [bootc](https://github.com/bootc-dev/bootc). Licensed under the Apache License 2.0.
