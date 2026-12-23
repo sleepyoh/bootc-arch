@@ -21,7 +21,7 @@ just disk-image niri && just qcow2    # bootable.qcow2 for GNOME Boxes (UEFI, 3D
 | CPU turbo | Off at every boot (cooler and quieter, enough for browsing); the bar's button turns it on until the next boot |
 | Terminal | alacritty, running fish (the login shell stays bash) |
 | Bluetooth | blueman (tray icon and manager) |
-| Apps | Firefox, Nautilus (with SMB shares), File Roller, Loupe, Drawing, Papers, Text Editor, Calculator, Mission Center, pavucontrol, virt-manager, VLC, Steam, Telegram, Code, OBS Studio with obs-vkcapture, Remmina, PCSX2 |
+| Apps | Firefox, Nautilus (with SMB shares), File Roller, Loupe, Drawing, Papers, Text Editor, Calculator, Mission Center, pavucontrol, virt-manager, VLC, Steam, Telegram, Code, Zed, OBS Studio with obs-vkcapture, Remmina, PCSX2 |
 
 The config is system-wide, in `files/` (copied by `03config.sh`). To try changes on a running
 system, copy a file to your home and edit it there: niri reloads its config as soon as it's saved.
@@ -32,10 +32,10 @@ mkdir -p ~/.config/niri && cp /etc/niri/config.kdl ~/.config/niri/
 
 ## Keys
 
-Mod is Super (the Windows key). Mod+F1 shows the important ones.
+Mod is Super (the Windows key). Mod+F1 (or Mod+Shift+/) shows the important ones.
 
-Binds with `/`, `=` and `[ ]` can't be pressed on a Swedish keyboard (niri matches the key, not
-what Shift makes of it), so they have Swedish twins: Mod+F1, Mod+Plus, Mod+Å and Mod+¨.
+`=`, `[` and `]` have no key of their own on a Swedish keyboard, so those binds have a second key,
+in parentheses below.
 
 | Keys | Does |
 |---|---|
@@ -49,9 +49,9 @@ what Shift makes of it), so they have Swedish twins: Mod+F1, Mod+Plus, Mod+Å an
 | Mod+Ctrl + the same | Move the window/column |
 | Mod+1…9, Mod+U/I | Workspaces |
 | Mod+R | Column width: 1/3, 1/2, 2/3 |
-| Mod+Minus / Mod+Plus | Column narrower / wider |
+| Mod+- / Mod+= (or +) | Column narrower / wider |
 | Mod+F / Mod+Shift+F / Mod+M | Maximize column / fullscreen / maximize to the edges |
-| Mod+Å / Mod+¨ | Pull the window into the next column, or push it out |
+| Mod+[ / Mod+] (or Å / ¨) | Pull the window into the column on the left / right, or push it back out |
 | Mod+Comma / Mod+Period | Pull the next window into this column / push the bottom one out |
 | Mod+G | Quarter tiling (`niri-grid`): 2 windows side by side, 3 = left half + two quarters, 4 = quarters |
 | Mod+W | Column as tabs |

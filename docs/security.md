@@ -7,7 +7,7 @@ Four parts, each small:
 | Secure Boot | The system's boot files only start when signed with this repo's key |
 | Sealed image | The signature also covers the initramfs, the kernel command line and all of `/usr` |
 | LUKS + TPM with PIN | The disk is useless without the passphrase, or the TPM plus the PIN |
-| Signed updates | Machines only take images signed with this repo's key |
+| Signed updates | This project's images are only accepted when signed with this repo's key |
 
 **Not covered:**
 
@@ -31,16 +31,17 @@ everything that key signs: in a fork, use [your own key](#your-own-keys).
 - **From the USB stick**: on its first boot shim says "Verification failed" and opens MokManager.
   Pick *Enroll key from disk*, the stick, `installer.cer`, *Continue*, *Yes*. Do the same for
   `MOK.cer`, then *Reboot*.
-- **On a system installed with Secure Boot off**: run `secureboot-enroll` and note the one-time
-  password. Restart, choose *Enroll MOK* in MokManager and type it, then turn Secure Boot on.
+- **On a system installed with Secure Boot off**: run `secureboot-enroll` and choose a one-time
+  password. Restart and press a key when the blue MokManager screen appears: it waits only 10
+  seconds. Choose *Enroll MOK*, type the password, then turn Secure Boot on.
 
 The stick has its own key (`installer.cer`) because it logs in root by itself: signed with the
 system's key, it could be used to unlock enrolled disks.
 
-Secure Boot doesn't stop other systems from starting: the firmware starts any Microsoft-signed
-loader (other distributions' shims), Fedora's shim also starts anything Fedora signs, and when a
-check fails, MokManager lets anyone at the keyboard enroll a key from a disk. They all start with a
-different PCR 7, so the TPM won't unlock the disk for them ([encryption](#encryption)).
+Secure Boot doesn't stop other systems from starting. The firmware starts any Microsoft-signed
+loader (other distributions' shims), and Fedora's shim also starts anything Fedora signs. When a
+check fails, MokManager lets anyone at the keyboard enroll a key from a disk. All of these change
+what the TPM measures, so it won't unlock the disk for them ([encryption](#encryption)).
 
 Unsigned builds (a fork without a key) need Secure Boot off and boot a plain kernel and initramfs.
 bootc can't move an installed system between unsigned and signed builds ("Conflicting boot types"):
@@ -55,16 +56,15 @@ holds the image's composefs digest, so every file in `/usr` is checked against i
 The kernel is never signed on its own: it would accept any initramfs and command line
 (`keys/sign.sh` explains).
 
-The signing key only reaches two build steps: signing systemd-boot (the `sign` stage in the
-`Containerfile`) and making the UKI (`Containerfile.uki`). The rest of the build runs code from
-outside the Arch repos as root (AUR packages, upstream releases), and none of it sees the key.
+The signing key only reaches the two steps that sign: systemd-boot (the `sign` stage in the
+`Containerfile`) and the UKI (`Containerfile.uki`). The rest of the build runs outside code as root
+(AUR packages, upstream releases) and never sees the key.
 
-- **Stops:** code in the build that grabs whatever secrets it finds while it runs.
-- **Doesn't stop:** code that leaves something behind in the image (a pacman hook, a changed
-  program) to grab the key later: both signing steps run the image's own programs. And whatever a
-  compromised build puts in systemd-boot or the initramfs gets signed like the rest. Those files
-  stay valid on every enrolled machine until a new key is enrolled, even after the next clean build
-  replaces the image.
+- **Stops:** code that grabs secrets while the build runs.
+- **Doesn't stop:** code that leaves something in the image, like a pacman hook or a changed
+  program. Both signing steps run the image's own programs, so it could take the key there.
+- **Doesn't stop:** a compromised build. What it puts in systemd-boot or the initramfs gets signed,
+  and stays valid on every machine that trusts the key, even after a clean build.
 
 The UKI is made after rechunking (`just uki`, run at the end of `just rechunk`), because rechunking
 changes file times, which the digest covers.
@@ -86,11 +86,12 @@ after a few wrong tries. Use digits: the PIN is typed with the console keyboard 
 
 ## Signed updates
 
-podman and bootc only accept this project's images when they're signed with the key in `keys/cosign.pub`:
-everything in the home registry (`REGISTRY`) and the flavors on ghcr.io. Unsigned or tampered images
-are refused before download; the installer checks the same. Other images are unaffected. The rules
-are in `/usr/share/containers/policy.json`, part of the sealed image. A machine's own
-`/etc/containers/policy.json` overrides them, so normally there is none: if the key is ever
+podman and bootc refuse this project's images, before download, unless they're signed with the key in
+`keys/cosign.pub`. That covers everything in your own registry (`REGISTRY`) and the flavors on
+ghcr.io, and the installer checks the same. Images from anywhere else aren't checked.
+
+The rules are in `/usr/share/containers/policy.json`, part of the sealed image. A machine's own
+`/etc/containers/policy.json` overrides them, so normally there is none. If the key is ever
 replaced, put a copy with the new key there, and delete it once the machine runs the new images.
 
 Check a prebuilt image yourself (the signatures aren't in cosign's public transparency log, hence
@@ -102,13 +103,13 @@ cosign verify --key keys/cosign.pub --insecure-ignore-tlog=true ghcr.io/sleepyoh
 
 ## Your own keys
 
-You need no keys to build and try an image. Each step checks for its key and says what it skipped.
+You need no keys to build and try an image. This is what each one is for:
 
 | Key (GitHub secret) | Make it | Without it |
 |---|---|---|
 | `keys/MOK.key` (`MOK_KEY`) | `just secureboot-key` | Unsigned image: no UKI, needs Secure Boot off |
 | `keys/installer.key` (`INSTALLER_KEY`) | `just installer::key` | Unsigned ISO, needs Secure Boot off |
-| `keys/cosign.key` (`SIGNING_SECRET`) | `cosign generate-key-pair` in `keys/` (no password) | `just push` pushes unsigned, and your machines refuse it |
+| `keys/cosign.key` (`SIGNING_SECRET`) | `cosign generate-key-pair` in `keys/` (no password) | `just push` pushes unsigned, and your machines refuse it. The GitHub build fails before it updates `latest` |
 
 - All keys live in `keys/`. Commit the public halves (`MOK.crt`, `installer.crt`, `cosign.pub`);
   the private keys are gitignored. Keep copies somewhere safe.

@@ -87,7 +87,7 @@ systemd-boot started from) is gone.
 
 ### cosign v3 signatures can't be read by podman and bootc
 
-**Status:** reported (containers/container-libs#388, open). Workaround: we sign with cosign v2.
+**Status:** reported (podman-container-tools/container-libs#388, open). Workaround: we sign with cosign v2.
 
 ## systemd and dracut
 
@@ -167,12 +167,13 @@ doesn't exist, and `registries.d` and `registries.conf.d` from `/usr/share/conta
 inside the sealed `/usr`, and updates to them reach every machine. The distro's default
 `/etc/containers/policy.json` has to be removed, or it wins (`cosign-policy.sh`, `base/04settings.sh`).
 
-### Secure Boot without a distro shim
+### Secure Boot on a distro without its own shim
 
 **Status:** docs suggestion, not reported yet.
 
 Fedora's Microsoft-signed shim as `EFI/BOOT/BOOTX64.EFI`, with our signed systemd-boot as
-`grubx64.efi` next to it, boots on any PC with Secure Boot on once the MOK is enrolled.
+`grubx64.efi` next to it, boots with Secure Boot on once the MOK is enrolled, on any PC that
+trusts Microsoft's third-party certificate.
 `bootctl update` recognizes that `grubx64.efi` and keeps it current, and leaves shim alone
 (`system_files/usr/libexec/install-shim`).
 

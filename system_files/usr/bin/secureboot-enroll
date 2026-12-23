@@ -17,7 +17,7 @@ die() {
 # Only the UKI is signed (see keys/sign.sh). systemd-stub, which starts it, leaves
 # this variable behind; a Type 1 system would no longer start with Secure Boot on.
 [[ -e /sys/firmware/efi/efivars/StubInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f ]] ||
-    die "this system didn't start from a UKI. Run bootc upgrade to a signed image and restart first."
+    die "this system didn't start from a UKI. bootc can't move it to a signed image: reinstall with one."
 
 esp=$(bootctl --print-esp-path) || die "EFI partition not found."
 /usr/libexec/install-shim --boot-entry "$esp"

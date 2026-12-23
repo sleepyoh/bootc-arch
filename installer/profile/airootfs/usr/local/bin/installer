@@ -75,6 +75,7 @@ PS3="> "
 # The list is made from flavors/, not from what's pushed: check the image is there, and signed,
 # before anything is erased: skopeo copies it to a registry that doesn't exist (127.0.0.1:1), which
 # a signed image reaches and an unsigned one doesn't (why this way: README.md, Signed images only).
+# Not podman: its store isn't usable until the target disk is mounted.
 # This reads skopeo's error text ("Source image rejected"). If a newer skopeo words it differently,
 # an unsigned image shows as "Could not find it" instead: still refused, and podman pull checks again.
 while true; do

@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Makes the ISO start with Secure Boot on: shim, then systemd-boot and one UKI (the live system's
 # kernel, initramfs and command line), signed with the stick's own key, keys/installer.key.
-# installer/README.md (Secure Boot) explains the steps, and why it isn't the system's key.
+# installer/README.md (Secure Boot) explains why it isn't the system's key. The method is "ISO
+# repacking" on the Arch wiki (Unified Extensible Firmware Interface/Secure Boot).
 #
 # Runs in build.sh's container, after mkarchiso: secureboot.sh <ISO> <folder with Fedora's shim>
 

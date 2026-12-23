@@ -17,10 +17,9 @@ just installer::vm-clean  # remove the test disk, for a fresh install
 Run them from the repo root. Inside `installer/`, `just` finds this folder's justfile on its own
 and doesn't know the `installer::` prefix: there it's `just iso` and so on.
 
-GitHub Actions (`.github/workflows/iso.yml`) builds the ISO when `installer/`, `flavors/`,
-`settings.env`, `cosign-policy.sh` or a certificate or public key in `keys/` changes (the ISO holds
-the installer and the list of flavors, not the images), or by hand with "Run workflow". Each build replaces the
-repo's one `installer` release, with its `SHA256SUMS`.
+GitHub Actions (`iso.yml`) rebuilds the ISO when the installer, the flavors, the settings or the
+public keys change, or by hand with "Run workflow". The ISO holds the list of flavors, not the
+images. Each build replaces the repo's one `installer` release, with its `SHA256SUMS`.
 
 Write the ISO to a USB stick (`dd if=<iso> of=/dev/sdX bs=4M oflag=direct status=progress`, or
 any image writer) and boot it. UEFI only. A signed stick works with Secure Boot on: the first boot
@@ -60,73 +59,46 @@ The installed system updates (`bootc upgrade`) from the one picked. A new flavor
 itself on the next ISO build; give it a nicer name in `build.sh` (`kde` is shown as "KDE Plasma").
 
 The list comes from the folders, not from what's pushed: a new flavor needs `just push <flavor>`
-for your registry; GitHub builds every folder in `flavors/` on its own. So right after
-you pick a system, the installer looks it up in its registry and checks its signature, and asks
-again if it isn't there, can't be reached or isn't signed, before anything is erased.
+before your registry has it. GitHub builds every folder on its own.
 
 ### Signed images only
 
-The live system takes the same rules as an installed one ([signed updates](../docs/security.md#signed-updates)): our images must
-be signed with the key in `keys/cosign.pub`. `build.sh` runs `cosign-policy.sh` (shared with the image), which puts the key, the rules
-(`/etc/containers/<IMAGE_NAME>-policy.json`, under its own name because containers-common owns
-`policy.json`) and the `registries.d` file into the ISO, and the installer copies the rules over
-`policy.json` when it starts.
+Right after you pick a system, before anything is erased, the installer checks that the image exists
+and is signed with the key in `keys/cosign.pub`. If not, it asks again. The rules are the same as on
+an installed system ([signed updates](../docs/security.md#signed-updates)).
 
-The check before anything is erased uses skopeo, not podman: podman's store isn't usable until the
-target disk is mounted. skopeo has no check-only mode, so the installer copies the image to a
-registry that doesn't exist (`127.0.0.1:1`). skopeo checks the signature before it copies anything:
-an unsigned image is rejected there ("Source image rejected"), a signed one gets as far as the first
-layer and fails on that address, with nothing downloaded. `podman pull` checks again when it
-downloads the image.
+skopeo has no check-only mode, so the installer copies the image to a registry that doesn't exist
+(`127.0.0.1:1`). The signature is checked first: an unsigned image is rejected, a signed one fails
+on that address with nothing downloaded. `podman pull` checks again.
 
 ## Secure Boot
 
-The stick starts the same chain as the installed system
-([how it's sealed](../docs/security.md#how-its-sealed)), with the live system's kernel, initramfs and
-command line in one signed UKI, `arch/boot/x86_64/installer.efi`.
+The stick starts like the installed system ([how it's sealed](../docs/security.md#how-its-sealed)):
+shim, systemd-boot, then one signed UKI. `secureboot.sh` repacks the finished ISO to add them, plus
+two certificates to enroll: `installer.cer` to start the stick, `MOK.cer` for the installed system.
+Without `keys/installer.key` the ISO is unsigned and needs Secure Boot off.
 
-`secureboot.sh` repacks the ISO mkarchiso made, with xorriso, as the Arch wiki describes (Unified
-Extensible Firmware Interface/Secure Boot, "ISO repacking"). It builds the UKI with ukify, signs it
-and systemd-boot with the stick's own key, `keys/installer.key` (`just installer::key` makes
-it), and puts them, shim, MokManager (`mmx64.efi`) and two certificates at the top of the stick
-(`installer.cer` to start it, `MOK.cer` for the installed system) in both the EFI partition and
-the ISO 9660 file system. shim comes from the Containerfile's `shim` stage, which the justfile builds and mounts. The
-UKI's command line is fixed, so the separate serial-console entry is folded into the one boot entry:
-it writes to the screen and the serial port. Without `keys/installer.key` the ISO stays
-unsigned and needs Secure Boot off.
-
-Why not the system's key: the stick logs in root by itself, and PCR 7 records which certificate
-approved the boot, not what booted. Signed with `MOK.key` it measured the same PCR 0 and 7 as the
-installed system, and from its root shell the TPM unlocked a disk enrolled without a PIN
-(VM test: `systemd-pcrextend --pcr=0 os-separator`, the same for 7, then `systemd-cryptsetup
-attach … tpm2-device=auto`). With its own certificate, PCR 7 differs. Sticks built before this
-change are still signed with `MOK.key`: don't keep them.
+The stick has its own key (`just installer::key`) because it logs in root by itself. Signed with the
+system's key, it could unlock a disk enrolled in the TPM without a PIN (tested in a VM,
+[details](../docs/upstream-notes.md#a-tpm-bound-to-pcr-7-unlocks-for-any-image-signed-with-the-same-key)).
+ISOs built before 2026-12-13 are signed with `MOK.key`: don't keep them.
 
 ## Tested
 
-- **Real hardware** (three computers, all encrypted): installs from this ISO, with Secure Boot off
-  and from the signed stick with it on; `bootc upgrade` and `bootc switch` between flavors;
-  `secureboot-enroll` on a signed install made with Secure Boot off; an install over Wi-Fi
-  (`nmtui` from the installer) from ghcr.io.
-- **VMs**: installs from your registry and from ghcr.io, with and without encryption; the image
-  check refusing a tag that isn't there; Secure Boot with Fedora's OVMF, which has Microsoft's keys
-  (`edk2-ovmf`'s `OVMF_CODE_4M.secboot`; Arch's OVMF has none, so `just installer::vm` runs with
-  Secure Boot off): enrolling from the stick, encrypted and plain installs; TPM unlock with
-  `tpm-enroll` (unlocks with Secure Boot on, asks for the passphrase with it off); the stick's own
-  key: with `installer.cer` enrolled too, the installed system still unlocks by itself, and from the
-  stick's root shell the TPM refuses, even after replaying the os-separator into PCR 0 and 7.
-  A stick made from a public signed image (`just disk-image`) booted on a TPM-enrolled machine with
-  the same PCR 0 and 7, and without a PIN its root shell unlocked the disk. With `tpm-enroll`'s PIN:
-  the boot asks for the PIN, a wrong one is asked again, the stick gets nothing without it, three
-  wrong guesses put the TPM in lockout (then even the right PIN fails and the passphrase is asked).
+- **Three computers**, all encrypted: installs with Secure Boot off, and from the signed stick with
+  it on; one over Wi-Fi; `secureboot-enroll` afterwards; `bootc upgrade`, and `bootc switch` between
+  flavors.
+- **VMs**: installs from both registries, with and without encryption; a missing image is refused;
+  Secure Boot with Fedora's OVMF (Arch's lacks Microsoft's keys, so `just installer::vm` runs with
+  Secure Boot off); TPM unlock with a PIN, including wrong PINs and lockout; the stick can't unlock
+  an enrolled disk.
 
 ## Encryption
 
-The installer sets up a passphrase (LUKS2), asked for at boot unless you later let the TPM unlock it
-with a PIN (`tpm-enroll`, [why a PIN](../docs/security.md#encryption)). The initramfs unlocks it as
-`/dev/mapper/root`, and
-waits at the prompt as long as it takes (dracut module `wait-for-passphrase`: otherwise systemd gives
-up on the root device after 90 seconds and the boot ends in emergency mode).
+If you choose encryption, you set a passphrase (LUKS2), asked for at every boot. After `tpm-enroll`,
+a PIN unlocks the disk instead ([why a PIN](../docs/security.md#encryption)), and the passphrase still works.
+
+How the initramfs finds the encrypted root depends on the image:
 
 - **Image with a UKI** (signed builds): nothing on the kernel command line. A UKI's command line is
   built in and the same everywhere, and bootc refuses `--karg` for it. systemd-gpt-auto-generator
@@ -155,12 +127,9 @@ both times.
   is busy") because the container bootc runs in is stored on the target, and the installer still
   writes to it afterwards. Instead the installer trims and unmounts at the end, which does the same.
 - **Encrypted disks are opened with `--allow-discards --persistent`.** The flag is saved in the
-  LUKS2 header, so every unlock passes TRIM through: the trim at the end works, and so does the
-  installed system's weekly `fstrim.timer` (without it, both failed quietly). The trim at the
-  end stops after a minute (some SSDs take far longer for a whole disk), and `fstrim.timer`
-  finishes it later anyway. Older installs:
-  `sudo cryptsetup --allow-discards --persistent refresh root` once. Check with
-  `sudo fstrim -v /sysroot` (the ext4 root; `/` is the read-only composefs mount).
+  LUKS2 header, so TRIM works at the end of the install and in the installed system's weekly
+  `fstrim.timer`. The trim at the end stops after a minute, because some SSDs take far longer;
+  `fstrim.timer` finishes it later. Check with `sudo fstrim -v /sysroot`.
 - **The live system runs systemd-timesyncd**, and the installer waits up to 15 s for the clock
   after the network is up: HTTPS to ghcr.io fails on a clock that's far off (a flat CMOS battery).
 - **ext4 with `-O verity`**: composefs uses fs-verity.

@@ -22,6 +22,7 @@ Then a stage of its own adds what Secure Boot needs: shim, and systemd-boot sign
 | Path | What it does |
 |---|---|
 | `settings.env` | Your values: image name, registry, language, keyboard, timezone, and an optional private folder |
+| `Justfile` | The commands: build, rechunk, push, test in a VM. Run `just` for the list |
 | `Containerfile` | Builds bootc, then the image, then signs systemd-boot in a stage of its own |
 | `cosign-policy.sh` | The rule that our images must be signed with `keys/cosign.pub`, and the home registry over HTTP. Used by the image and the installer |
 | `base/` | Every flavor: pacman, kernel, firmware, audio, network, AMD and Intel graphics, CLI tools, then the settings from `settings.env` and the rule that updates must be signed |
@@ -29,7 +30,6 @@ Then a stage of its own adds what Secure Boot needs: shim, and systemd-boot sign
 | `apps/` | Apps from outside the Arch repos. Only run if a flavor's `02apps.sh` lists them |
 | `finish/` | Services, initramfs, menu cleanup, then the `/var` layout bootc needs |
 | `system_files/` | Files copied into the image as they are (below) |
-| `.containerignore` | Keeps the private keys (`keys/*.key`) out of every build context: the build gets them as secrets |
 | `Containerfile.uki` | Makes the signed UKI after rechunking ([how it's sealed](security.md#how-its-sealed)) |
 | `keys/` | All the keys: Secure Boot (`MOK`, `installer`) and image signing (`cosign`), and `sign.sh`, which adds shim and the signed systemd-boot to the image. Only the public halves are in git |
 | `installer/` | The installer ISO ([its README](../installer/README.md)) |
@@ -49,7 +49,6 @@ Each file explains itself at the top. The ones that matter most:
 | `usr/bin/tpm-enroll` | Lets the TPM unlock the disk with a PIN, or `--remove` it again |
 | `usr/lib/systemd/system/fstrim.service.d/` | The weekly TRIM covers every mounted disk, not only the ones in `/etc/fstab` |
 | `usr/lib/systemd/system/systemd-sysusers.service.d/` | Creates system users from new packages on every boot |
-| `etc/fastfetch/config.jsonc` | What `fastfetch` shows, with the image and its version. A user's own `~/.config/fastfetch/config.jsonc` wins |
 | `etc/tmpfiles.d/` | Keeps systemd from creating `/home`, `/srv`, `/root` as folders: they're links into `/var` |
 
 ## Changing things
@@ -68,10 +67,8 @@ An app that isn't in the Arch repos gets its own script in `apps/` that fetches 
 release (see `pcsx2.sh`) or builds it from source. One with a PKGBUILD needs one line: `apps/makepkg.sh`
 builds and installs it (see `obsvkcapture.sh`).
 
-My own apps aren't in this repo: they're in a private overlay that only my own builds get. The
-public images on ghcr.io are built without it. `PRIVATE_DIR` in `settings.env` names a folder that
-`just build` mounts read-only at `/private`, if the machine has it. `build.sh` then runs the
-overlay's `flavors/<flavor>/*.sh` (the repo `<IMAGE_NAME>-private` in that folder) after the
-flavor's own scripts. `apps/makepkg.sh` reads `https://github.com/<owner>/<repo>` from
-`/private/<repo>` instead, so private repos build from local copies, with no token. Without the
-folder, nothing changes: you can ignore all of this, or use it for your own private extras.
+**Private extras (optional).** My own apps aren't in this repo or in the public images. If the folder
+`PRIVATE_DIR` names (in `settings.env`) exists, `just build` mounts it read-only at `/private`, and
+`build.sh` runs `<IMAGE_NAME>-private/flavors/<flavor>/*.sh` from it after the flavor's own scripts.
+`apps/makepkg.sh` also reads your GitHub repos from there (`/private/<repo>`), so private ones build
+without a token. Without the folder, nothing changes.

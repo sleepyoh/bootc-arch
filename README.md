@@ -5,10 +5,10 @@ An atomic, immutable Arch Linux desktop as a bootable container
 one signed image, built from a few small scripts, and a machine updates by pulling the next build.
 If you know Universal Blue, it's the same idea on Arch.
 
-- **Sealed**: with UKI and Secure Boot, the kernel, initramfs and `/usr` boot exactly as they were
-  built.
+- **Sealed**: one signed file (a UKI) holds the kernel and initramfs and covers all of `/usr`. With
+  Secure Boot on, they boot exactly as they were built.
 - **Encrypted**: the installer sets up LUKS2, and the TPM can unlock it with a PIN.
-- **Signed updates**: machines only accept images signed with this repo's key.
+- **Signed updates**: this project's images are only accepted when signed with this repo's key.
 
 ## How it fits together
 
@@ -24,7 +24,8 @@ finish/            services, initramfs, cleanup
 One base, several flavors:
 
 - `kde`: minimal Plasma with Plasma Login Manager
-- `gnome`: minimal GNOME with GDM, Dash to Dock and Blur My Shell
+- `gnome`: minimal GNOME with GDM. Dash to Dock and Blur My Shell are included, but off until you
+  turn them on in Extensions
 - `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty
   ([details](flavors/niri/README.md))
 
@@ -39,12 +40,11 @@ and get stuck, you're welcome to open an issue. I'll answer when I can.
 
 ## Install
 
-How I install my machines. For your own builds, make your own keys first
-([make it yours](#make-it-yours)).
-
-1. Download the ISO from the
-   [`installer` release](https://github.com/sleepyoh/bootc-arch/releases/tag/installer) and write it
-   to a USB stick. UEFI only.
+1. Get the ISO and write it to a USB stick. UEFI only.
+   - **My images:** download it from the
+     [`installer` release](https://github.com/sleepyoh/bootc-arch/releases/tag/installer).
+   - **Your fork:** make your own keys first ([make it yours](#make-it-yours)), then build it with
+     `just installer::iso`.
 2. Boot it. With Secure Boot on, enroll the keys from the stick the first time
    ([steps](docs/security.md#secure-boot)).
 3. Pick the flavor, the disk and a passphrase. It installs only signed images.
@@ -65,7 +65,8 @@ back to `latest`).
 
 ## Build it yourself
 
-Needs `just` and `podman`. The disk image step uses `sudo`.
+Needs `just` and `podman`. The disk image step uses `sudo`, and running it in a VM also needs QEMU
+and `systemd-vmspawn`.
 
 ```shell
 just build gnome         # build a flavor
