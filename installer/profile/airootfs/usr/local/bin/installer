@@ -99,18 +99,14 @@ while true; do
     fi
 done
 
-# Every disk big enough, except the USB stick this installer runs from
-boot_dev=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)
-boot_disk=""
-if [[ -n "$boot_dev" ]]; then
-    parent=$(lsblk -no PKNAME "$boot_dev" | head -1)
-    boot_disk=/dev/${parent:-$(basename "$boot_dev")}
-fi
+# Every disk big enough, except the USB stick this installer runs from. It's known by its label
+# (iso_label in profiledef.sh): the live system usually copies itself to RAM and unmounts the stick.
 disks=()
 labels=()
 while read -r dev size type; do
-    [[ "$type" == disk && "$dev" != /dev/zram* && "$dev" != "$boot_disk" ]] || continue
+    [[ "$type" == disk && "$dev" != /dev/zram* ]] || continue
     ((size >= min_size)) || continue
+    [[ "$(lsblk -no LABEL "$dev")" != *INSTALLER_* ]] || continue
     disks+=("$dev")
     labels+=("$(lsblk -dno NAME,SIZE,MODEL "$dev" | tr -s ' ')")
 done < <(lsblk -dpnbo NAME,SIZE,TYPE)
