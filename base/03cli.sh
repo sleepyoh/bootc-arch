@@ -54,3 +54,7 @@ pacman -S --noconfirm \
     wl-clipboard \
     alsa-utils \
     imagemagick
+
+# bootfetch (my own fetch tool for this image), built from the PKGBUILD in its repo, which packages
+# the latest commit. Needs only Python
+bash /ctx/apps/makepkg.sh https://github.com/sleepyoh/bootfetch packaging/arch
