@@ -33,6 +33,9 @@ One base, several flavors:
 - `niri`: the niri scrolling-tiling compositor with greetd, waybar, fuzzel and alacritty
   ([details](flavors/niri/README.md))
 
+They all include [bootfetch](https://github.com/sleepyoh/bootfetch), my fetch tool for this image. It
+shows which build you're running and whether it's sealed.
+
 ## Using it
 
 This is my personal setup, in daily use on several computers at home. The package lists are what I
