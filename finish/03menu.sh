@@ -16,7 +16,9 @@ rm -f /usr/share/applications/avahi-discover.desktop \
       /usr/share/applications/bssh.desktop \
       /usr/share/applications/bvnc.desktop
 # Dependencies that can't be removed: v4l-utils (needed by ffmpeg),
-# hwloc (onetbb <- libblake3 <- appstream, crun)
+# hwloc (onetbb <- libblake3 <- appstream, crun), vulkan-tools (zed)
 rm -f /usr/share/applications/qv4l2.desktop \
       /usr/share/applications/qvidcap.desktop \
-      /usr/share/applications/lstopo.desktop
+      /usr/share/applications/lstopo.desktop \
+      /usr/share/applications/vkcube.desktop \
+      /usr/share/applications/vkcubepp.desktop
