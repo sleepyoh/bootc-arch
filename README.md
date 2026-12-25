@@ -100,5 +100,10 @@ images.
 
 ## Credits
 
-Based on the Arch image from [bootcrew/mono](https://github.com/bootcrew/mono), and built on
-[bootc](https://github.com/bootc-dev/bootc). Licensed under the Apache License 2.0.
+This started from the [Universal Blue image template](https://github.com/ublue-os/image-template),
+which got me into building my own images. The Arch parts are based on
+[bootcrew/mono](https://github.com/bootcrew/mono) (Copyright 2025 tulilirockz). Both are under the
+Apache License 2.0, and both have been changed a lot here. Built on
+[bootc](https://github.com/bootc-dev/bootc).
+
+Licensed under the Apache License 2.0.
